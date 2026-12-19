@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hidden Hand</title>
+<meta name="claude:search" content="Hidden Hand is a playable conspiracy card game in the browser, in the spirit of tabletop games about secret societies. You pick a cabal, attack groups to take control of them, build a branching power structure and race computer rivals to a secret goal. A deck of satirical headline cards based on late-2026 world news changes the rules each round. Green felt table, bone-coloured cards, red accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Pixelify+Sans:wght@500;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--felt:#0e3a2c;--felt2:#0a2c21;--bone:#f3eddf;--ink:#1d1a16;--red:#c8322a;--brass:#d8b45a;--mute:#b9cbbf}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#14503d,var(--felt) 45%,var(--felt2));background-attachment:fixed;color:var(--bone);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.1}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){});</script>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid #ffffff22;background:#0007;flex-wrap:wrap}
+header svg{width:44px;height:40px;flex:none}
+header h1{font-size:28px;letter-spacing:.02em}
+header .tag{color:var(--mute);font-size:13px}
+#nav{display:flex;gap:6px;margin-left:12px}
+#nav button{min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid #ffffff33;background:transparent;color:var(--bone);font:600 15px 'Pixelify Sans',Inter,sans-serif}
+#nav button.on{background:var(--bone);color:var(--ink)}
+#nav{flex-wrap:wrap}#nav .sep{width:1px;background:#ffffff33;margin:4px 6px}
+#nav button.lit{border-color:var(--brass);color:var(--brass)}
+#hud{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+#hud b{color:var(--brass);font-size:18px}
+</style>
+<header>
+<svg viewBox="0 0 44 40" aria-hidden="true"><path d="M22 2 42 38H2Z" fill="none" stroke="#d8b45a" stroke-width="2.5"/><path d="M12 24q10-9 20 0q-10 9-20 0Z" fill="#f3eddf"/><circle cx="22" cy="24" r="3.6" fill="#c8322a"/><path d="M8 30h28M11 34h22" stroke="#d8b45a" stroke-width="1.2"/></svg>
+<div><h1>Hidden Hand</h1><div class="tag">A card game of secret power, played through history, headlines and rumour</div></div>
+<nav id="nav"><button data-view="play" class="on">Play</button><button data-view="deck">The deck</button><button data-act="tour">How to play</button><span class="sep"></span><button data-snd="sfx">Sound on</button><button data-snd="mus">Music off</button></nav>
+<div id="hud"></div>
+</header>
+<div id="deck" class="deckv" hidden></div>
+
+<style>
+main{max-width:1440px;margin:0 auto;padding:14px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px 18px;align-items:start}
+#tracker{grid-column:1/-1}
+#side{grid-column:2;grid-row:2/span 5;position:sticky;top:10px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 20px)}
+#stage,#market,#empire,#rivals,#rules{grid-column:1}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr)}#side{grid-column:1;grid-row:auto;position:static;order:2;max-height:none}#tracker{order:0}#stage{order:1}#market{order:3}#empire{order:4}#rivals{order:5}#rules{order:6}}
+section{margin:0}
+.zone{background:#00000026;border:1px solid #ffffff1c;border-radius:14px;padding:14px 16px;position:relative;transition:box-shadow .2s,border-color .2s}
+.zh{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;margin-bottom:12px}
+.zh h2{font-size:21px}
+.zh small{color:var(--mute);font-size:13.5px}
+.zone.picking{border-color:#f2c14e;box-shadow:0 0 0 3px #f2c14e55,0 0 32px #f2c14e30}
+.zone.picking::before{content:attr(data-label);position:absolute;top:-13px;right:16px;background:#f2c14e;color:#1d1a16;font:600 13px 'Pixelify Sans',Inter,sans-serif;padding:2px 10px;z-index:2}
+.btn{min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid #ffffff33;background:#ffffff12;color:var(--bone);font-weight:600}
+.btn:hover:not(:disabled){background:#ffffff24}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.pri:hover:not(:disabled){background:#de3d33}
+.btn.on{outline:2px solid var(--brass)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<main>
+<div id="tracker"></div>
+<section id="stage" class="zone" aria-live="polite"></section>
+<aside id="side"><div id="evbox"></div><div id="feedbox"><div class="fh"><h2>Field report</h2><span class="livedot">Live · newest first</span></div><button class="btn" id="jump" hidden>New reports above. Back to latest</button><ol id="log"></ol></div></aside>
+<section id="market" class="zone"><div class="zh"><h2>Open market</h2><small id="mkinfo"></small></div><div class="row" id="un"></div></section>
+<section id="empire" class="zone"><div class="zh"><h2>Your empire</h2><small id="mygoal"></small></div><div id="mine"></div></section>
+<section id="rivals" class="zone"><div class="zh"><h2>Rival empires</h2><small>Their groups are targets too. The closer a group sits to its cabal, the harder it is to reach.</small></div><div id="rivalTrees"></div></section>
+<details id="rules" class="zone"><summary><h2 style="display:inline">Full rules</h2></summary>
+    <div class="rtext">
+    <p><b>Goal.</b> Be first to control the target number of groups (10 with one rival, 9 with two, 8 with three), or meet your cabal's secret goal.</p>
+    <p><b>Your turn.</b> You collect income from every group you control (shown as $). Once per round a new event card is drawn: a turning point from history, a December 2026 headline, or a conspiracy rumour. Its effects last until the next card. You then get two actions:</p>
+    <ul>
+      <li><b>Attack to control:</b> pick one of your groups with an open slot, then pick a target. Roll a 20-sided die and you need the target number or lower. A natural 20 always fails and a natural 1 always succeeds. Target number = 6 (base), plus your attacker's power, plus any aid, minus the target's resistance. On a win, the target (and anything it controls) hangs off your attacker's open slot.</li>
+      <li><b>Attack to destroy:</b> uses your attacker's power minus the target's power. A destroyed group leaves the game, and any groups it controlled go back up for grabs.</li>
+      <li><b>Collect 5 MB:</b> spend an action to raise money.</li>
+    </ul>
+    <p><b>Modifiers.</b> Each alignment the attacker and target share gives +4 to control and −4 to destroy. Each opposed pair (Establishment and Rebel, Corporate and Grassroots, Peaceful and Violent, Mainstream and Weird) gives −4 to control and +4 to destroy. Groups close to a rival's cabal are harder to reach: −6 if they sit directly under it, −3 one step further down, −1 beyond that. Every megabuck (MB) you spend adds +1, and the defender can spend MB to subtract. Other groups of yours can add their transferable power (the second power number) as aid. Any group that attacks or aids can't act again that turn.</p>
+    </div>
+  </details>
+</main>
+
+<style>
+.card{position:relative;width:236px;flex:none;text-align:left;background:var(--p);color:#1d1a16;border:3px solid var(--k);border-radius:0;padding:0 0 8px;margin:4px;box-shadow:0 0 0 3px var(--a),0 8px 0 3px #0007;display:flex;flex-direction:column;overflow:hidden;transition:transform .12s,box-shadow .12s;font-family:Inter,sans-serif}
+.card:disabled{cursor:default;opacity:1}
+.card .ct{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--k);color:var(--b);padding:6px 8px 5px}
+.card .ct b{font:600 15px/1.15 'Pixelify Sans',Inter,sans-serif}
+.card .ct span{font:500 12px 'Pixelify Sans',Inter,sans-serif;opacity:.8;flex:none}
+.card .aw{position:relative;overflow:hidden;border-bottom:3px solid var(--k);line-height:0}
+.card .art{display:block;width:100%;aspect-ratio:64/28;image-rendering:pixelated;image-rendering:crisp-edges}
+.card.cab .aw::after,.card.ev .aw::after,.card.back .aw::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 38%,#ffffff55 47%,#fff3 50%,transparent 60%);background-size:260% 100%;animation:foil 5s linear infinite;pointer-events:none;mix-blend-mode:screen}
+@keyframes foil{from{background-position:160% 0}to{background-position:-110% 0}}
+.card.ok .art{animation:bob .8s steps(2) infinite}
+@keyframes bob{50%{transform:scale(1.05)}}
+.card .st{display:flex;flex-wrap:wrap;gap:5px;padding:7px 8px 0}
+.card .st span{background:var(--k);color:var(--b);font:500 13px 'Pixelify Sans',Inter,sans-serif;padding:1px 6px}
+.card .st .up{color:#8ff0b5}.card .st .dn{color:#ff9a90}
+.card .al{display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px 0}
+.card .al em{font-style:normal;font-size:11px;font-weight:700;color:#fff;padding:1px 6px;border:1px solid #0005}
+.card .fl{font-size:12px;color:#4d463c;padding:6px 8px 0;font-style:italic;flex:1}
+.card .ab{font-size:12.5px;padding:6px 8px 0;color:#2f2a23}
+.card .cf{display:flex;justify-content:space-between;gap:8px;margin:8px 8px 0;padding-top:5px;border-top:2px dotted var(--a);font:500 12px 'Pixelify Sans',Inter,sans-serif;color:#5a5348}
+.card .eh{font:700 19px/1.15 Cinzel,Georgia,serif;padding:9px 9px 0}
+.card .fx{margin:8px 8px 0;background:var(--k);color:var(--b);padding:7px 9px;font-weight:600;font-size:13.5px}
+.card.wide{width:auto;margin:4px 4px 14px}
+.card.ok{cursor:pointer;box-shadow:0 0 0 3px var(--a),0 0 0 7px #f2c14e,0 10px 0 5px #0007}
+.card.ok:hover{transform:translateY(-4px)}
+.card.sel{box-shadow:0 0 0 3px var(--a),0 0 0 7px #ff5a4f,0 10px 0 5px #0007}
+.card.used::after{content:"Acted";position:absolute;top:40px;right:8px;font:500 12px 'Pixelify Sans',Inter,sans-serif;background:var(--k);color:var(--b);padding:2px 7px}
+.card.back{background:repeating-linear-gradient(45deg,var(--k) 0 8px,var(--bg) 8px 16px);color:var(--b);align-items:center;justify-content:center;text-align:center;padding:14px 10px;gap:8px;min-height:320px}
+.card.back .aw{border:3px solid var(--a);width:88%}
+.card.back b{font:800 22px Cinzel,Georgia,serif;background:var(--k);padding:2px 10px}
+.card.back span{font:500 13px 'Pixelify Sans',Inter,sans-serif;background:var(--k);padding:1px 8px}
+.card.mini{width:92px;min-height:126px;padding:8px 4px;gap:4px;box-shadow:0 0 0 2px var(--a),4px 4px 0 2px #0006,8px 8px 0 2px #0004}
+.card.mini b{font-size:12px;padding:1px 4px}.card.mini span{display:none}
+.pile{display:flex;gap:18px;align-items:center;margin:18px 0 4px;color:var(--mute);font-size:13.5px}
+.pile b{color:var(--bone)}
+.deckv{max-width:1320px;margin:0 auto;padding:22px 16px}
+.deckv h2{font-size:clamp(28px,4vw,42px);display:flex;flex-wrap:wrap;gap:12px;align-items:baseline}
+.deckv h2 small{font:15px Inter,sans-serif;color:var(--mute)}
+.deckv h3{font-size:22px;margin:26px 0 12px}
+.deckgrid{gap:16px}
+.deckv .row{margin:12px 0}
+.sw{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 12px;border:1px solid #ffffff33;background:#ffffff10;color:var(--bone);border-radius:8px}
+.sw.on{outline:3px solid #f2c14e}
+.sw i{display:inline-block;width:11px;height:20px}
+.pickw{cursor:pointer;outline:none}
+.pickw.on .card{box-shadow:0 0 0 3px var(--a),0 0 0 8px #ff5a4f,0 10px 0 6px #0007;transform:translateY(-4px)}
+.pickw:focus-visible .card{box-shadow:0 0 0 3px var(--a),0 0 0 8px #f2c14e}
+.nd{display:flex;flex-direction:column;gap:8px}
+.kids{display:flex;flex-direction:column;gap:8px;margin-left:22px;padding-left:12px;border-left:2px dashed #ffffff40}
+.slot{width:236px;border:2px dashed #ffffff40;border-radius:10px;padding:10px 12px;color:var(--mute);font-size:13px}
+.rival{background:#00000030;border:1px solid #ffffff1f;border-radius:12px;padding:12px;margin-bottom:12px}
+.rival summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;list-style:none;min-height:32px}
+.rival summary h3{font-size:18px}
+.rival summary span{color:var(--mute);font-size:13px}
+.rival summary span b{color:var(--bone)}
+.rival .tr{margin-top:10px}
+.prog{height:6px;background:#ffffff22;border-radius:6px;overflow:hidden;width:120px;align-self:center}
+.prog i{display:block;height:100%;background:var(--red)}
+#event .clip{background:var(--bone);color:var(--ink);border-radius:4px;padding:16px;transform:rotate(-1deg);box-shadow:0 8px 20px #0006;position:relative}
+#event .clip::before{content:"";position:absolute;top:-8px;left:50%;width:70px;height:18px;margin-left:-35px;background:#f3eddf99;transform:rotate(2deg)}
+#event .kick{color:var(--red);font-weight:700;font-size:13px}
+#event h3{font-size:22px;margin:4px 0 8px}
+#event p{margin:0 0 8px;font-size:14px}
+#event .fx{background:#1d1a16;color:var(--bone);border-radius:6px;padding:8px 10px;font-weight:600;font-size:14px}
+#event .src{font-size:12px;color:#6b6357;margin-top:8px}
+#log{list-style:none;margin:0;padding:0;max-height:440px;overflow:auto;font-size:13.5px}
+#log li{padding:7px 0;border-bottom:1px solid #ffffff18;color:var(--mute)}
+#log li b{color:var(--bone)}
+#log li .ok{color:#7fe0a8;font-weight:700}#log li .no{color:#ff8b80;font-weight:700}
+details#rules{background:#00000030;border-radius:12px;padding:12px 16px}
+details#rules summary{cursor:pointer;min-height:32px}
+.rtext{max-width:70ch;color:#e2ece5}
+</style>
+
+<style>
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+#modal.open{display:flex}
+.box{background:var(--bone);color:var(--ink);border-radius:14px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:20px;box-shadow:0 20px 50px #000a}
+.box h2{font-size:22px;margin-bottom:6px}
+.box p{margin:6px 0}
+.box table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+.box td{padding:4px 0;border-bottom:1px solid #1d1a1615}
+.box td:last-child{text-align:right;font-weight:700}
+.box tr.tot td{border-top:2px solid var(--ink);border-bottom:0;font-size:16px}
+.box .btn{color:var(--ink);border-color:#1d1a1640;background:#1d1a160d}
+.box .btn.pri{color:#fff;background:var(--red)}
+.box .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.box label{display:flex;gap:8px;align-items:center;font-size:14px;padding:4px 0;min-height:36px}
+.box input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.box input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+.odds{display:flex;align-items:center;gap:12px;background:#1d1a16;color:var(--bone);border-radius:10px;padding:10px 14px}
+.odds big{font:800 30px Cinzel,serif;color:var(--brass)}
+.dice{display:flex;gap:14px;justify-content:center;margin:14px 0}
+.die{width:64px;height:64px;background:#fff;border-radius:12px;box-shadow:inset 0 -4px 0 #0002,0 4px 10px #0003;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px}
+.die i{width:12px;height:12px;border-radius:50%;place-self:center;background:var(--ink)}
+.die.roll{animation:tumble .5s ease-out}
+@keyframes tumble{0%{transform:rotate(-200deg) scale(.6)}100%{transform:none}}
+.verdict{text-align:center;font:800 24px Cinzel,serif;animation:pop .35s .75s both}
+.d20{position:relative;width:var(--s);height:var(--s);display:inline-grid;place-items:center;margin:auto}
+.d20 img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;filter:drop-shadow(0 4px 0 #0006)}
+.d20 span{position:relative;top:6%;font:600 calc(var(--s)*.3)/1 'Pixelify Sans',Inter,sans-serif;color:var(--k)}
+.d20.spin img{animation:d20spin .66s steps(6) both}
+.d20.land{animation:d20land .3s ease-out}
+@keyframes d20spin{from{transform:rotate(-300deg) scale(.7)}to{transform:none}}
+@keyframes d20land{50%{transform:scale(1.18)}}
+@keyframes pop{from{opacity:0;transform:scale(.5)}}
+.verdict.ok{color:#17784f}.verdict.no{color:var(--red)}
+.setup{max-width:1100px;margin:0 auto;padding:30px 16px}
+.setup h2{font-size:clamp(30px,5vw,48px)}
+.setup .lead{max-width:62ch;color:#e2ece5;font-size:17px}
+.setup .row{margin:18px 0}
+.pick{width:250px;text-align:left;background:var(--bone);color:var(--ink);border:0;border-radius:12px;padding:14px;box-shadow:0 6px 16px #0005;display:flex;flex-direction:column;gap:6px}
+.pick b{font:800 18px Cinzel,serif}
+.pick span{font-size:13px}
+.pick.on{box-shadow:0 0 0 4px var(--red),0 6px 16px #0005}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<style>
+#tracker{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.pc{display:flex;gap:10px;align-items:center;background:var(--k);border:2px solid var(--a);padding:9px 10px;color:var(--b);position:relative;min-height:84px;text-align:left;font:inherit}
+.pc .pimg{width:58px;height:52px;object-fit:cover;image-rendering:pixelated;border:2px solid var(--a);flex:none}
+.pc .pt{flex:1;display:grid;gap:2px}
+.pc b{font:600 15px/1.15 'Pixelify Sans',Inter,sans-serif}
+.pc .m{font-size:12.5px;opacity:.88;line-height:1.3}
+.pc .bars{display:grid;gap:3px;margin:3px 0 1px}
+.pc .bar{height:6px;background:#ffffff26}.pc .bar i{display:block;height:100%;background:var(--b)}
+.pc .bar.g i{background:var(--c)}
+.pc.cur{outline:3px solid #f2c14e;outline-offset:3px}
+.pc.won{outline:3px solid #8ff0b5;outline-offset:3px}
+.pc .now{position:absolute;top:-11px;left:10px;background:#f2c14e;color:#1d1a16;font:600 12px 'Pixelify Sans',Inter,sans-serif;padding:1px 8px}
+.pc.evc{cursor:pointer;background:var(--p);color:#1d1a16;border-color:var(--k);box-shadow:0 0 0 2px var(--a)}
+.pc.evc .now{background:var(--a);color:#fff}
+#stage{background:radial-gradient(ellipse at 50% 0,#1c6d51,#0d3a2b 75%);border:2px solid #d8b45a77;min-height:250px;padding:18px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;font:500 13px 'Pixelify Sans',Inter,sans-serif;counter-reset:st}
+.steps span{padding:3px 10px;background:#ffffff14;color:var(--mute)}
+.steps span::before{counter-increment:st;content:counter(st) ". "}
+.steps span.on{background:#f2c14e;color:#1d1a16}
+.steps span.done{background:#ffffff30;color:var(--bone)}
+#stage h2{font-size:27px}
+.yh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{font:500 13px 'Pixelify Sans',Inter,sans-serif;background:#00000055;padding:3px 10px;border:1px solid #ffffff30}
+.sub{color:#dce8e0;margin:6px 0 14px;max-width:72ch}
+.sub b{color:#fff}
+.linkb{background:none;border:0;color:#f2c14e;text-decoration:underline;padding:0;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.tile{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px;background:var(--bone);color:var(--ink);border:3px solid #1d1a16;box-shadow:0 0 0 3px var(--tc),0 6px 0 3px #0006;min-height:100px;transition:transform .12s}
+.tile img{width:56px;height:56px;object-fit:cover;image-rendering:pixelated;flex:none;border:2px solid #1d1a16}
+.tile b{font:600 17px 'Pixelify Sans',Inter,sans-serif;display:block;margin-bottom:2px}
+.tile span{font-size:13px;color:#4d463c;line-height:1.4}
+.tile:hover:not(:disabled){transform:translateY(-3px)}
+.tile:disabled{opacity:.45;cursor:not-allowed}
+.srow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.srow .note{font-size:13.5px}
+.auto{display:flex;gap:8px;align-items:center;min-height:44px;font-size:14px;cursor:pointer}.auto input{width:20px;height:20px;accent-color:#f2c14e}
+.duel{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:14px;align-items:center;justify-items:center;max-width:640px}
+.vs{text-align:center;display:grid;gap:4px;justify-items:center}
+.vs .verb{font:600 15px 'Pixelify Sans',Inter,sans-serif;color:#f2c14e}
+.vs .need{font:800 22px/1.1 Cinzel,Georgia,serif}
+.vs .pct{font-size:13px;color:var(--mute)}
+.vs svg{width:90px;height:22px}
+.dice.sm{margin:4px 0}.dice.sm .die{width:46px;height:46px;padding:6px}.dice.sm .die i{width:9px;height:9px}
+.ghostc{width:150px;height:190px;border:3px dashed #f2c14e99;display:grid;place-items:center;color:#f2c14e;font:600 15px 'Pixelify Sans',Inter,sans-serif;text-align:center;padding:10px}
+.rh{display:flex;gap:12px;align-items:center;margin-bottom:14px;background:var(--k);color:var(--b);padding:8px 12px;border:2px solid var(--a);flex-wrap:wrap}
+.rh img{width:64px;height:50px;object-fit:cover;image-rendering:pixelated;border:2px solid var(--a)}
+.rh .kick{font:500 12.5px 'Pixelify Sans',Inter,sans-serif;opacity:.85}
+.rh h2{font-size:22px!important;color:var(--b)}
+.rh .btn{margin-left:auto;color:var(--b);border-color:var(--a)}
+@media(max-width:600px){.duel{grid-template-columns:1fr 1fr}.duel .vs{grid-column:1/-1;order:3}}
+.mc{position:relative;width:150px;flex:none;text-align:left;background:var(--p);color:#1d1a16;border:3px solid var(--k);border-radius:0;box-shadow:0 0 0 2px var(--a),0 5px 0 2px #0006;padding:0 0 7px;display:flex;flex-direction:column;font-family:Inter,sans-serif;transition:transform .12s,box-shadow .12s,opacity .2s;cursor:pointer}
+.mc .aw{border-bottom:3px solid var(--k);line-height:0;overflow:hidden}
+.mc .art{width:100%;aspect-ratio:64/28;image-rendering:pixelated;display:block}
+.mc>b{font:600 13.5px/1.15 'Pixelify Sans',Inter,sans-serif;padding:5px 6px 0;min-height:37px}
+.mc .ms{display:flex;gap:3px;padding:4px 6px 0}
+.mc .ms span{background:var(--k);color:var(--b);font:500 13px 'Pixelify Sans',Inter,sans-serif;padding:0 5px}
+.mc .ms .up{color:#8ff0b5}.mc .ms .dn{color:#ff9a90}
+.mc .tg{display:flex;flex-wrap:wrap;gap:3px;padding:5px 6px 0}
+.mc .tg em{font-style:normal;font-size:11px;font-weight:700;color:#fff;padding:0 4px;border:1px solid #0005}
+.mc .tg .sl{font:500 11.5px 'Pixelify Sans',Inter,sans-serif;color:#5a5348;margin-left:auto}
+.mc.ok{box-shadow:0 0 0 2px var(--a),0 0 0 6px #f2c14e,0 7px 0 4px #0006;animation:glow .9s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 2px var(--a),0 0 0 6px #f2c14e,0 0 22px 8px #f2c14e88}}
+.mc.ok:hover{transform:translateY(-4px)}
+.mc.sel{box-shadow:0 0 0 2px var(--a),0 0 0 6px #ff5a4f,0 7px 0 4px #0006}
+.mc.dim{opacity:.38;filter:saturate(.4)}
+.mc.used::after{content:"Used";position:absolute;top:6px;right:6px;font:500 12px 'Pixelify Sans',Inter,sans-serif;background:var(--k);color:var(--b);padding:1px 6px}
+.mc .badge{position:absolute;top:-12px;right:-8px;background:#f2c14e;color:#1d1a16;font:600 13px 'Pixelify Sans',Inter,sans-serif;padding:2px 7px;border:2px solid #1d1a16;z-index:1}
+.mc .ctag{font:500 11.5px 'Pixelify Sans',Inter,sans-serif;color:#5a5348;padding:4px 6px 0}
+.mc:focus-visible{outline:3px solid #f2c14e;outline-offset:4px}
+.tree{overflow-x:auto;padding:14px 4px 10px}
+.tree ul{display:flex;justify-content:center;padding:20px 0 0;margin:0;position:relative}
+.tree>ul{width:max-content;min-width:100%;padding-top:0}
+.tree li{list-style:none;position:relative;padding:20px 6px 0;display:flex;flex-direction:column;align-items:center}
+.tree li::before,.tree li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:20px;border-top:3px solid var(--line)}
+.tree li::after{right:auto;left:50%;border-left:3px solid var(--line)}
+.tree li:only-child::before,.tree li:only-child::after{display:none}
+.tree li:only-child{padding-top:0}
+.tree li:first-child::before,.tree li:last-child::after{border:0}
+.tree li:last-child::before{border-right:3px solid var(--line)}
+.tree ul ul::before{content:"";position:absolute;top:0;left:50%;margin-left:-1.5px;border-left:3px solid var(--line);height:20px}
+.tree>ul>li{padding-top:0}.tree>ul>li::before,.tree>ul>li::after{display:none}
+.slot2{width:110px;height:78px;border:2px dashed #ffffff55;display:grid;place-items:center;color:var(--mute);font:500 12.5px 'Pixelify Sans',Inter,sans-serif;text-align:center;padding:6px}
+.rv{margin-bottom:14px}
+.rvh{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;background:var(--k);color:var(--b);border-left:6px solid var(--a);padding:6px 10px}
+.rvh b{font:600 16px 'Pixelify Sans',Inter,sans-serif}.rvh span{font-size:13px;opacity:.88}
+#feedbox{background:#00000045;border:1px solid #ffffff1c;border-radius:14px;padding:12px 10px 10px 12px;display:flex;flex-direction:column;flex:1;min-height:260px}
+#evbox .evlab{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 8px}
+#evbox .evlab b{font:600 15px 'Pixelify Sans',Inter,sans-serif;color:var(--brass)}
+#evbox .card.wide{margin:4px 4px 6px}
+#evbox .card .eh{font-size:22px}
+#evbox .card .fx{font-size:15px;padding:9px 11px}
+#evbox .flipin{animation:flipin .7s cubic-bezier(.2,.8,.3,1.2) both}
+@keyframes flipin{from{transform:perspective(700px) rotateY(-90deg) scale(.9);opacity:0}}
+#log li.blk{padding:0;margin:0 0 6px;background:none;border:0}
+#log ol.items{list-style:none;margin:0;padding:0}
+#log .turn{border-bottom:1px dashed #ffffff35;padding:10px 0 4px;margin-bottom:8px;font:600 14px 'Pixelify Sans',Inter,sans-serif;color:var(--brass);position:sticky;top:0;background:#0b2e23;z-index:1}
+.fh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.fh h2{font-size:21px}
+.livedot{font:600 13px 'Pixelify Sans',Inter,sans-serif;color:#ff8b80;display:flex;align-items:center;gap:6px}
+.livedot::before{content:"";width:9px;height:9px;background:#ff5a4f;border-radius:50%;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+#log{list-style:none;margin:0;padding:0 6px 0 0;overflow:auto;flex:1;min-height:220px;max-height:none;font-size:13.5px;line-height:1.45}
+#log li{padding:7px 9px;margin:0 0 6px;background:#ffffff0d;border-left:4px solid var(--c,#ffffff40);border-bottom:0;color:#d7e3db}
+#log li b{color:var(--bone)}
+#log li.turn{background:none;border:0;border-bottom:1px dashed #ffffff35;padding:12px 0 4px;margin-bottom:8px;font:600 14px 'Pixelify Sans',Inter,sans-serif;color:var(--brass)}
+#log li.event{background:var(--bone);color:#1d1a16}#log li.event b{color:#1d1a16}
+#log li.aim{border-left-style:dashed}
+#log li.res-ok .r{color:#7fe0a8;font-weight:700}#log li.res-no .r{color:#ff8b80;font-weight:700}
+#log li.win{background:#f2c14e;color:#1d1a16;font-weight:600}#log li.win b{color:#1d1a16}
+#log li.in{animation:feedin .5s ease-out both}
+@keyframes feedin{from{opacity:0;transform:translateX(18px);background:#f2c14e55}}
+#jump{margin:0 0 8px;min-height:38px;font-size:13px;background:#f2c14e;color:#1d1a16;border-color:#f2c14e}
+@media(max-width:960px){#feedbox{max-height:360px}#log{min-height:160px}}
+.insp{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.insp .card{margin:6px}
+.insp>div:last-child{flex:1 1 220px}
+.legend{padding-left:18px;font-size:13.5px}.legend li{margin:4px 0}
+.box{max-width:640px}
+.tour h2{font-size:26px}
+.tour ol,.tour ul{padding-left:20px}.tour li{margin:6px 0}
+.tour .dots{display:flex;gap:6px;margin:4px 0 12px}.tour .dots i{width:26px;height:6px;background:#1d1a1625}.tour .dots i.on{background:var(--red)}
+.tour .duel .vs .need{color:#1d1a16}.tour .duel .vs .verb{color:#9a6b12}
+</style>
+<div id="winfx" hidden><canvas id="wcv" width="160" height="90"></canvas><div class="wt"><div class="wk" id="wk"></div><h1 id="wh"></h1><p id="wp"></p></div><div class="wctl"><div class="wbar"><i id="wbi"></i></div><button class="btn" id="wskip">Skip</button></div></div>
+<style>
+#winfx{position:fixed;inset:0;z-index:40;background:#000;display:grid;place-items:center;overflow:hidden}
+#winfx[hidden]{display:none}
+#wcv{width:min(100vw,177.8vh);height:auto;aspect-ratio:16/9;image-rendering:pixelated;image-rendering:crisp-edges}
+#winfx .wt{position:absolute;left:0;right:0;bottom:12%;text-align:center;padding:0 16px;pointer-events:none}
+#winfx .wt>*{opacity:0;transform:translateY(12px);transition:opacity .8s,transform .8s}
+#winfx .wt.s1 .wk,#winfx .wt.s1 h1,#winfx .wt.s2 p{opacity:1;transform:none}
+#winfx .wk{font:600 clamp(14px,2.2vw,20px) 'Pixelify Sans',Inter,sans-serif;color:var(--wb);text-shadow:2px 2px 0 #000}
+#winfx h1{font:800 clamp(30px,6vw,72px)/1.05 Cinzel,Georgia,serif;color:var(--wb);text-shadow:4px 4px 0 var(--wk),0 0 24px var(--wa)}
+#winfx p{font:600 clamp(15px,2vw,22px) 'Pixelify Sans',Inter,sans-serif;color:#fff;text-shadow:2px 2px 0 #000;margin:10px 0 0}
+#winfx .wctl{position:absolute;top:14px;right:14px;left:14px;display:flex;gap:12px;align-items:center}
+#winfx .wbar{flex:1;height:6px;background:#ffffff22}#winfx .wbar i{display:block;height:100%;width:0;background:var(--wa)}
+#winfx .btn{background:#000a}
+</style>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+
+<script>
+{
+const AL={Est:['Establishment','#3d5a80'],Reb:['Rebel','#c8322a'],Corp:['Corporate','#2a7f62'],Grass:['Grassroots','#8a6d3b'],Peace:['Peaceful','#4f86b5'],Viol:['Violent','#7d1d1d'],Main:['Mainstream','#6b7280'],Weird:['Weird','#7b4fa0'],Tech:['Tech','#1b8197'],Media:['Media','#c66c1c'],Crim:['Criminal','#2b2b2b'],Occ:['Occult','#3b2457']};
+const OPP={Est:'Reb',Reb:'Est',Corp:'Grass',Grass:'Corp',Peace:'Viol',Viol:'Peace',Main:'Weird',Weird:'Main'};
+const GROUPS=[
+['orb','Orbital Startup Guild',4,2,4,3,1,['Tech','Corp'],'Rockets now, profits eventually.'],
+['tank','Tanker Insurers of the Gulf',3,0,5,5,0,['Corp'],'Premiums rise with the smoke.'],
+['drone','Drone Smugglers’ Union',3,0,3,4,0,['Crim','Viol'],'Some assembly required.'],
+['paper','Ministry of Paperwork',4,2,5,3,2,['Est','Main'],'Please fill in form 7B in triplicate.'],
+['doom','Late-Night Doomscrollers',1,0,1,1,0,['Weird'],'Just one more headline.'],
+['wx','Weather Modification Hobbyists',2,0,4,1,0,['Weird','Tech'],'They claim the El Niño was them.'],
+['strike','Student Strike Committee',3,0,4,1,1,['Reb','Grass','Peace'],'Toppled one strongman, looking for more.'],
+['trench','Trench Diggers Local 42',2,0,3,2,0,['Grass'],'Union rates, frontier views.'],
+['safe','AI Safety Think Tank',3,1,5,2,1,['Tech','Peace'],'Writes very long memos about very fast machines.'],
+['bots','Chatbot Influencer Network',4,2,3,3,1,['Tech','Media','Weird'],'None of these followers sleep.'],
+['seat','Summit Seat-Fillers',2,0,2,2,0,['Est'],'Professional stand-ins for absent leaders.'],
+['shield','Missile Shield Consortium',6,3,6,4,2,['Est','Viol','Corp'],'An umbrella for a very particular rain.'],
+['cable','Cable News Panelists',3,2,3,3,1,['Media','Main'],'Eight boxes, zero agreement.'],
+['monkey','Viral Monkey Memorial Club',0,0,2,1,0,['Weird','Peace'],'Flowers for a lonely legend.'],
+['salt','Desalination Barons',4,2,4,3,1,['Corp'],'Water, water everywhere, at a price.'],
+['exile','Exiled Separatists',2,0,4,1,0,['Reb'],'Bags packed for a triumphant return.'],
+['groc','Grocery Price Watchdogs',2,0,3,1,0,['Grass','Main'],'They remember what eggs used to cost.'],
+['boom','Fireworks Lobby',3,1,3,3,1,['Corp','Main'],'Fresh off a world record.'],
+['frozen','Frozen Asset Accountants',2,1,4,4,0,['Est','Corp'],'Billions on ice, invoices hot.'],
+['moon','Moon Crew Fan Club',1,0,2,1,0,['Main','Peace','Tech'],'Still not over the lunar flyby.'],
+['dc','Data Center Landlords',5,3,4,5,2,['Tech','Corp'],'Rent is paid in megawatts.'],
+['shut','Shutdown Contingency Office',3,1,4,2,1,['Est'],'Open only when everything else is closed.'],
+['coin','Crypto Basement Dwellers',1,0,2,2,0,['Weird','Crim'],'Up 400%. Down 410%.'],
+['spies','Retired Spies’ Book Club',3,2,5,1,1,['Est','Weird'],'This month: their own redacted memoirs.'],
+['odds','Prediction Market Gamblers',2,0,2,3,0,['Crim','Weird'],'Taking bets on this card game.'],
+['clean','Riot Cleanup Volunteers',1,0,3,0,0,['Grass','Peace'],'Brooms out by dawn.'],
+['merc','Mercenary Startups',4,1,3,3,1,['Viol','Corp'],'Disrupting the defence sector, literally.'],
+['flat','Flat Moon Society',1,0,6,0,0,['Weird'],'Impossible to argue with. Truly.'],
+['watch','Neighborhood Watch Apps',2,1,2,2,1,['Tech','Main'],'Suspicious person spotted: it was you.'],
+['port','Port Workers Brotherhood',3,1,4,2,1,['Grass'],'Nothing moves unless they say so.'],
+['shell','Offshore Shell Companies',2,1,5,4,0,['Corp','Crim'],'Registered at a mailbox on an island.'],
+['fans','Pop Star Fan Armies',4,2,2,2,1,['Main','Media'],'Mobilised in under four minutes.'],
+['mud','Mud Flood Truthers',1,0,5,1,0,['Weird','Occ'],'Why are the windows below ground? Exactly.'],
+['star','Star Fort Architects of Tartaria',4,2,4,2,2,['Occ','Est'],'Built every grand old building, then vanished from the records.'],
+['grey','Grey Alien Embassy',5,3,5,3,2,['Occ','Tech','Weird'],'Diplomatic immunity. Probes optional.'],
+['a51','Area 51 Gift Shop',2,0,3,3,0,['Corp','Weird'],'Nothing to see here. T-shirts $25.'],
+['rept','Reptilian Shareholders',4,2,4,4,1,['Corp','Occ'],'Cold-blooded, in every sense.'],
+['light','Haunted Lighthouse Keepers',1,0,5,1,0,['Occ','Peace'],'The keeper died in 1891. He still works nights.'],
+['sbi','Spectral Bureau of Investigation',3,1,4,1,1,['Occ','Est'],'Ghosts with badges and no jurisdiction limits.'],
+['polt','Poltergeist Union',2,0,3,1,0,['Occ','Viol'],'Throws furniture, demands overtime.'],
+['wiz','Council of Wizards',5,3,5,2,2,['Occ','Weird'],'Meets every full moon. Minutes are written in runes.'],
+['angel','Choir of Angels',4,2,6,2,1,['Occ','Peace'],'Harmonises at a frequency only dogs can hear.'],
+['demon','Demonic Debt Collectors',5,2,4,4,1,['Occ','Viol','Crim'],'Your soul is 30 days past due.'],
+['hollow','Hollow Earth Expedition',2,0,3,1,0,['Weird','Reb'],'Bring a shovel and an open mind.'],
+['chem','Chemtrail Pilots Guild',3,1,3,2,0,['Tech','Weird'],'Just contrails. Or are they?'],
+['deny','Moon Landing Deniers',1,0,6,0,0,['Weird'],'Have watched the footage 4,000 times. Unconvinced.'],
+['mib','Men in Black',4,2,5,2,1,['Est','Occ'],'You won’t remember reading this card.'],
+['specter','Specters of the Old Capitol',3,1,5,1,1,['Occ','Est'],'Former statesmen who never quite left the building.']
+].map(([id,n,p,t,r,i,s,a,f])=>({id,n,p,t,r,i,s,a,f}));
+const GM=Object.fromEntries(GROUPS.map(g=>[g.id,g]));
+const CABALS=[
+{id:'ledger',n:'The Gilded Ledger',ab:'Every MB you spend on an attack counts double.',goal:'Hold 90 MB.'},
+{id:'cloud',n:'The Cloud Choir',ab:'+3 on attacks against Tech groups.',goal:'Control 5 Tech groups.'},
+{id:'velvet',n:'The Velvet Ministry',ab:'+3 on attacks against Establishment groups.',goal:'Control 5 Establishment groups.'},
+{id:'static',n:'The Static Order',ab:'All your groups get +2 resistance.',goal:'Control 6 Weird or Media groups.'},
+{id:'lantern',n:'The Iron Lantern',ab:'+4 on attacks to destroy.',goal:'Destroy 6 groups.'},
+{id:'tide',n:'The Tidewater Syndicate',ab:'+1 income from each Corporate group.',goal:'Reach 30 income per turn.'},
+{id:'tartaria',n:'The Tartarian Restoration',ab:'+3 on attacks against Occult groups.',goal:'Control 5 Occult groups.'}
+];
+const CM=Object.fromEntries(CABALS.map(c=>[c.id,c]));
+const EVENTS=[
+{h:'Mines in the Strait',d:'Oil tankers are reported burning after hitting mines in a vital shipping chokepoint.',e:'Corporate income +2. Violent groups +2 power.',inc:{Corp:2},pow:{Viol:2}},
+{h:'Super El Niño Refuses to Leave',d:'Forecasters warn that the supersized El Niño will drag on into 2027.',e:'Weird groups +2 power. Grassroots income −1.',pow:{Weird:2},inc:{Grass:-1}},
+{h:'Missile Shield Coalition Meets in Paris',d:'Allies gather to stitch together a joint air-defence umbrella.',e:'Violent groups +3 resistance.',res:{Viol:3}},
+{h:'Summit of Empty Chairs',d:'A G20 summit in Miami opens with several big names missing.',e:'Establishment groups −2 power.',pow:{Est:-2}},
+{h:'AI Boss Named Person of the Year',d:'A news magazine crowns an AI company chief for choices reshaping the world.',e:'Tech groups +3 power.',pow:{Tech:3}},
+{h:'Trenches Along the Baltic',d:'Army engineers dig a defensive line along a NATO frontier.',e:'Grassroots +2 resistance. Violent +1 power.',res:{Grass:2},pow:{Viol:1}},
+{h:'Shutdown Countdown',d:'Washington flirts with another government shutdown.',e:'Establishment groups earn no income.',zero:['Est']},
+{h:'Cost-of-Living Squeeze',d:'Surveys find Europeans souring as prices keep biting.',e:'Every group earns 1 less income. Grassroots +2 power.',incAll:-1,pow:{Grass:2}},
+{h:'Moon Crew Replayed',d:'Year-end reviews relive the first crewed lap of the Moon in half a century.',e:'Every cabal gains 3 MB. Tech and Peaceful groups +1 power.',now:'moon',pow:{Tech:1,Peace:1}},
+{h:'Record-Breaking Fireworks',d:'Year-in-review lists recall the biggest fireworks show ever staged.',e:'Mainstream income +2.',inc:{Main:2}},
+{h:'Frozen Assets Thawed',d:'Governments weigh unlocking billions in frozen foreign funds.',e:'The richest cabal pays 8 MB to the poorest.',now:'assets'},
+{h:'Drone Smuggling Ring Charged',d:'Prosecutors indict a network accused of moving drones and explosives into Europe.',e:'Criminal groups −3 power and earn no income.',pow:{Crim:-3},zero:['Crim']},
+{h:'Students Topple a Strongman',d:'Year-end retrospectives recall student-led movements that ended long-running rule.',e:'Rebel groups +3 power. Establishment −1 resistance.',pow:{Reb:3},res:{Est:-1}},
+{h:'Separatist Leader Comes Home',d:'An exiled independence leader returns, promising a fresh push.',e:'Rebel groups +2 resistance. An extra group goes up for grabs.',res:{Reb:2},now:'exile'},
+{h:'The Internet Mourns a Monkey',d:'Fans leave flowers for a famously lonely zoo monkey.',e:'Weird and Media groups +2 income each.',inc:{Weird:2,Media:2}},
+{h:'Fewest Journalist Deaths in 20 Years',d:'A press-freedom watchdog reports a two-decade low.',e:'Media groups +3 resistance.',res:{Media:3}},
+{h:'Water Summit Wraps in the Desert',d:'A UN water conference closes in Abu Dhabi.',e:'Every cabal gains 2 MB. Peaceful groups +2 resistance.',now:'water',res:{Peace:2}},
+/* history */
+{k:'hist',y:'1347',h:'The Black Death Reaches Europe',d:'A plague kills roughly a third of Europe’s population, upending labour, faith and power.',e:'Every group earns 1 less income. Occult groups +2 power.',incAll:-1,pow:{Occ:2}},
+{k:'hist',y:'c. 1450',h:'The Printing Press',d:'Movable-type printing spreads ideas faster than any ruler can stop them.',e:'Media groups +3 power.',pow:{Media:3}},
+{k:'hist',y:'1692',h:'The Salem Witch Trials',d:'Panic in colonial Massachusetts ends with 19 people hanged on accusations of witchcraft.',e:'Occult groups −2 resistance. Establishment groups +1 power.',res:{Occ:-2},pow:{Est:1}},
+{k:'hist',y:'1789',h:'The Storming of the Bastille',d:'Parisians seize a royal fortress, and the French Revolution begins.',e:'Rebel groups +3 power. Establishment groups earn no income.',pow:{Reb:3},zero:['Est']},
+{k:'hist',y:'1865',h:'President Lincoln Is Assassinated',d:'Days after the Civil War ends, Abraham Lincoln is shot at Ford’s Theatre in Washington.',e:'A nation in mourning. Establishment groups +2 resistance. Violent groups −2 power.',res:{Est:2},pow:{Viol:-2}},
+{k:'hist',y:'1912',h:'The Titanic Sinks',d:'The “unsinkable” liner goes down on its maiden voyage, and faith in progress takes a blow.',e:'Corporate groups −2 resistance.',res:{Corp:-2}},
+{k:'hist',y:'1914',h:'An Archduke Is Shot in Sarajevo',d:'The assassination of Franz Ferdinand sets off the First World War.',e:'Violent groups +3 power. Every cabal loses 3 MB.',pow:{Viol:3},now:'war'},
+{k:'hist',y:'1947',h:'Something Crashes Near Roswell',d:'The Army says it recovered a weather balloon. Not everyone believes that.',e:'Occult and Weird groups +2 income.',inc:{Occ:2,Weird:2}},
+{k:'hist',y:'1963',h:'President Kennedy Is Assassinated',d:'John F. Kennedy is shot in Dallas. Doubts about the official account last for decades.',e:'Distrust spreads. Weird groups +3 power. Establishment groups −2 resistance.',pow:{Weird:3},res:{Est:-2}},
+{k:'hist',y:'1968',h:'Dr. Martin Luther King Jr. Is Assassinated',d:'The civil rights leader is killed in Memphis. His movement for justice carries on.',e:'Peaceful and Grassroots groups +3 resistance.',res:{Peace:3,Grass:3}},
+{k:'hist',y:'1969',h:'Humans Walk on the Moon',d:'Apollo 11 lands, and about 600 million people watch live.',e:'Tech groups +2 power. Mainstream income +1.',pow:{Tech:2},inc:{Main:1}},
+{k:'hist',y:'1972',h:'The Watergate Break-In',d:'A botched burglary unravels into a scandal that brings down a president.',e:'Establishment groups −2 power. Media groups +2 power.',pow:{Est:-2,Media:2}},
+{k:'hist',y:'1986',h:'Chernobyl Melts Down',d:'A reactor explodes in Soviet Ukraine, and the cover-up fails.',e:'Tech groups −2 resistance. Occult groups +1 power.',res:{Tech:-2},pow:{Occ:1}},
+{k:'hist',y:'1989',h:'The Berlin Wall Falls',d:'Crowds tear down the Cold War’s most famous border.',e:'Rebel groups +2 power. Grassroots income +2.',pow:{Reb:2},inc:{Grass:2}},
+{k:'hist',y:'1991',h:'The World Wide Web Goes Public',d:'A physicist’s hypertext project opens to everyone.',e:'Tech income +2. Media groups +1 power.',inc:{Tech:2},pow:{Media:1}},
+/* rumours */
+{k:'rumor',h:'Mud Flood Cover-Up Exposed',d:'Forums insist an ancient empire was buried in mud and erased from the history books.',e:'Occult groups +2 power. Weird groups +1 resistance.',pow:{Occ:2},res:{Weird:1}},
+{k:'rumor',h:'Lights Over the Desert',d:'Dozens of witnesses film a triangle of silent lights.',e:'Weird and Tech groups +1 power. An extra group goes up for grabs.',pow:{Weird:1,Tech:1},now:'exile'},
+{k:'rumor',h:'Blood Moon Rising',d:'Doomsayers say the gates below are open for one night only.',e:'Violent groups +3 power. Peaceful groups −1 resistance.',pow:{Viol:3},res:{Peace:-1}},
+{k:'rumor',h:'Angelic Chorus Heard Worldwide',d:'A low hum shows up in recordings from five continents.',e:'Peaceful groups +3 resistance.',res:{Peace:3}},
+{k:'rumor',h:'Wizard Duel Halts Parliament',d:'Witnesses describe sparks and robes. Officials blame a faulty projector.',e:'Occult groups +3 income.',inc:{Occ:3}},
+{k:'rumor',h:'Office Towers Are Haunted',d:'Night cleaners refuse to work above the 13th floor.',e:'Corporate income −2. Occult groups +2 resistance.',inc:{Corp:-2},res:{Occ:2}}
+];
+/* ---------- sound ---------- */
+const SND={on:true,music:false,ctx:null};
+try{const v=JSON.parse(localStorage.getItem('hh-sound'));if(v){SND.on=v.on!==false;SND.music=!!v.music}}catch(_){}
+const sndSave=()=>{try{localStorage.setItem('hh-sound',JSON.stringify({on:SND.on,music:SND.music}))}catch(_){}};
+function ac(){
+  if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+    try{const c=new C();SND.ctx=c;SND.master=c.createGain();SND.master.gain.value=.55;
+      const comp=c.createDynamicsCompressor();SND.master.connect(comp);comp.connect(c.destination);
+      SND.sfx=c.createGain();SND.sfx.connect(SND.master);
+      const dl=c.createDelay(),fb=c.createGain(),wet=c.createGain();dl.delayTime.value=.19;fb.gain.value=.28;wet.gain.value=.18;
+      SND.sfx.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(SND.master);
+      SND.mus=c.createGain();SND.mus.gain.value=.5;SND.mus.connect(SND.master);SND.mus.connect(dl);
+      const len=c.sampleRate,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;SND.nb=b;
+    }catch(_){return null}}
+  if(SND.ctx.state==='suspended')SND.ctx.resume().catch(()=>{});
+  return SND.ctx;
+}
+function tone(f,t0,d,{type='square',vol=.12,slide=0,attack=.005,vib=0,dest}={}){
+  const c=SND.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t0+d);
+  if(vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=6;lg.gain.value=vib;l.connect(lg);lg.connect(o.frequency);l.start(t0);l.stop(t0+d+.05)}
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+attack);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  o.connect(g);g.connect(dest||SND.sfx);o.start(t0);o.stop(t0+d+.05);
+}
+function noise(t0,d,{vol=.2,f=2000,q=1,sweep=0,dest}={}){
+  const c=SND.ctx,s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();s.buffer=SND.nb;bp.type='bandpass';bp.frequency.setValueAtTime(f,t0);bp.Q.value=q;
+  if(sweep)bp.frequency.exponentialRampToValueAtTime(f*sweep,t0+d);
+  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(bp);bp.connect(g);g.connect(dest||SND.sfx);s.start(t0,Math.random()*.5);s.stop(t0+d+.05);
+}
+const N=n=>440*2**((n-69)/12);
+const SFX={
+  click:t=>tone(1400,t,.035,{vol:.04}),
+  select:t=>{tone(N(76),t,.07,{vol:.06});tone(N(83),t+.06,.1,{vol:.06})},
+  tick:t=>tone(2200,t,.018,{vol:.025,type:'triangle'}),
+  flip:t=>{noise(t,.07,{vol:.18,f:4000,q:.8,sweep:.4});tone(500,t,.06,{type:'triangle',vol:.04,slide:2})},
+  shuffle:t=>{for(let i=0;i<6;i++)noise(t+i*.035,.035,{vol:.14,f:3500+Math.random()*2000,q:1})},
+  coin:t=>{tone(N(83),t,.07,{vol:.07});tone(N(88),t+.07,.3,{vol:.07})},
+  dice:t=>{for(let i=0;i<8;i++){const u=t+i*.055+Math.random()*.02;noise(u,.04,{vol:.3,f:1800+Math.random()*1500,q:3});tone(180+Math.random()*260,u,.03,{type:'triangle',vol:.05})}},
+  win:t=>{[72,76,79,84].forEach((n,i)=>tone(N(n),t+i*.075,.2,{vol:.08}));tone(N(48),t,.45,{type:'triangle',vol:.14})},
+  fail:t=>{tone(N(55),t,.2,{vol:.07,type:'sawtooth',slide:.7});tone(N(49),t+.18,.35,{vol:.07,type:'sawtooth',slide:.55})},
+  boom:t=>{noise(t,.8,{vol:.6,f:400,q:.6,sweep:.15});tone(110,t,.6,{type:'triangle',vol:.3,slide:.25});tone(N(84),t+.05,.15,{vol:.05,slide:.5})},
+  alarm:t=>{for(let i=0;i<3;i++){tone(N(81),t+i*.24,.11,{vol:.06});tone(N(76),t+i*.24+.12,.11,{vol:.06})}},
+  whoosh:t=>noise(t,.35,{vol:.16,f:500,q:.7,sweep:6}),
+  news:t=>{for(let i=0;i<7;i++)tone(1700+(i%2)*300,t+i*.05,.025,{vol:.035});tone(N(74),t+.4,.25,{vol:.06});tone(N(81),t+.52,.35,{vol:.06})},
+  hist:t=>{[57,64,69].forEach((n,i)=>{tone(N(n),t+i*.02,2.2,{type:'sine',vol:.13-i*.03,attack:.01});tone(N(n)*2.76,t+i*.02,.7,{type:'sine',vol:.02})})},
+  rumor:t=>{tone(N(72),t,1.6,{type:'sine',vol:.08,slide:1.5,vib:14,attack:.25});tone(N(66),t+.3,1.4,{type:'triangle',vol:.03,vib:9,attack:.3})},
+  fanfare:t=>{[60,64,67,72,67,72,76,79,84].forEach((n,i)=>tone(N(n),t+i*.11,i===8?.8:.2,{vol:.09}));[36,43,48].forEach((n,i)=>tone(N(n),t+i*.33,.4,{type:'triangle',vol:.15}))},
+  lose:t=>{[67,63,60,55,51].forEach((n,i)=>tone(N(n),t+i*.24,.38,{vol:.08,type:'triangle'}))}
+};
+function sfx(name,delay=0){if(!SND.on||!SND.ctx)return;const c=ac();if(!c)return;try{SFX[name](c.currentTime+.01+delay)}catch(_){}}
+const SCALES={news:[62,65,69,72,74,77,81],hist:[57,60,64,67,69,72,76],rumor:[60,62,64,66,68,70,72]};
+const BASS={news:[38,38,41,36],hist:[45,43,41,40],rumor:[36,38,40,42]};
+let mStep=0,mNext=0,mTimer=null;
+function mTick(){const c=SND.ctx;if(!c)return;if(mNext<c.currentTime)mNext=c.currentTime+.05;
+  while(mNext<c.currentTime+.25){const s=mStep,t=mNext,k=(live()&&S.ev!=null&&EVENTS[S.ev].k)||'news',sc=SCALES[k],bs=BASS[k],bar=(s>>4)%4,st=s%16,tempo=k==='hist'?.17:.15;
+    if(st%4===0)tone(N(bs[bar]),t,.4,{type:'triangle',vol:.14,dest:SND.mus});
+    if(st%2===0){const pat=[0,2,4,2,1,3,5,3],n=sc[(pat[(st/2)%8]+bar)%sc.length];tone(N(n),t,.11,{type:k==='hist'?'triangle':'square',vol:k==='hist'?.05:.028,dest:SND.mus})}
+    if(st===6||st===14)noise(t,.03,{vol:.06,f:8000,q:.5,dest:SND.mus});
+    if(st===8)noise(t,.06,{vol:.05,f:1200,q:1,dest:SND.mus});
+    if(k==='rumor'&&st===0&&bar%2===0)tone(N(sc[6]+12),t,1.8,{type:'sine',vol:.025,dest:SND.mus,vib:10,attack:.3});
+    mStep++;mNext+=tempo}}
+function setMusic(on){SND.music=on;sndSave();clearInterval(mTimer);mTimer=null;if(on&&ac()){mNext=0;mTimer=setInterval(mTick,60)}}
+let lastTick=0;const tickS=()=>{const n=performance.now();if(n-lastTick>45){lastTick=n;sfx('tick')}};
+
+/* ---------- pixel art ---------- */
+const SPR={
+rocket:[".....kk.....","....kbak....","....kbak....","...kbbaak...","...kbwcak...","...kbccak...","...kbaaak...","..kkbaaakk..",".kak.kak.kak","..k..kck..k.",".....cwc....","......c....."],
+ship:["............","......k.....","......kc....",".....kkkk...","....kbbbbk..",".kkkkkkkkkkk",".kaaaaaaaaak","..kawawawak.","...kaaaaak..","wbb.kkkkk.bb","bwwbb.bbwwbb"],
+drone:["............","kkkk....kkkk",".bb......bb.",".kk......kk.",".kkkkkkkkkk.","....kaak....","...kabbak...","...kaccak...","....kaak....","...k.kk.k...","..k......k.."],
+building:[".....kk.....","...kkbbkk...",".kkbbbbbbkk.","kkkkkkkkkkkk",".kb.kb.kb.kb",".kb.kb.kb.kb",".kb.kb.kb.kb",".ka.ka.ka.ka","kkkkkkkkkkkk","kaaaacaaaaak","kkkkkkkkkkkk"],
+phone:["...kkkkkkk..","...kwwwwwk..","...kwccwwk..","...kwwwwwk..","...kwaawwk..","...kwwwwwk..","...kwccwwk..","...kwwwwwk..","...kkkkkkk..","...kkkbkkk..","...kkkkkkk.."],
+cloud:["............","....kkk.....","...kbbbk.kk.",".kkbwwbbkbbk","kbbwwbbbbbbk","kbbbbbbbbbak",".kaaaaaaaak.","..kkkkkkkk..","...c..c..c..","..c..c..c...",".c..c..c...."],
+fist:["....kkkk....","...kbkbkk...","..kbkbkbbk..","..kbkbkbbk..","..kbbbbbbk..","..kabbbbak..","...kaaaak...","...kaaaak...","...kcccck...","...kaaaak...","...kkkkkk..."],
+shovel:["........kkk.",".......kbak.","........kk..",".......kk...","......kk....",".....kk.....","....kk......","..kkk.......",".kbbak......",".kbaak......","..kak.......","...k........"],
+chip:["..k.k.k.k...",".kkkkkkkkk..","kkaaaaaaakk.",".kabbbbbak..","kkabwccbakk.",".kabccwbak..","kkabbbbbakk.",".kaaaaaaak..","..kkkkkkk...","..k.k.k.k..."],
+robot:[".....c......",".....k......","..kkkkkkk...","..kbbbbbk...","..kbcbcbk...","..kbbbbbk...","..kbkkkbk...","..kkkkkkk...",".kkaaaaakk..",".k.aacaa.k..","...aaaaa....","...k...k...."],
+chair:["...kkkkkk...","...kaaaak...","...kabbak...","...kabbak...","...kaaaak...","..kkkkkkkk..","..kbbbbbbk..","..kkkkkkkk..","..k......k..","..k......k..","..k......k.."],
+shield:["..kkkkkkkk..",".kbbbbaaaak.",".kbbbbaaaak.",".kbbcccaaak.",".kbbcwcaaak.",".kaacccbbbk.",".kaaaabbbbk.","..kaaabbbk..","...kaabbk...","....kabk....",".....kk....."],
+tv:["...k....k...","....k..k....",".....kk.....",".kkkkkkkkkk.",".kaaaaaaaak.",".kabbwbbbak.",".kabwbbwbak.",".kabbbwbbak.",".kaaaaaacak.",".kkkkkkkkkk.","..k......k.."],
+monkey:["...kkkkkk...","..kaaaaaak..",".kakbbbbkak.","kbakwkkwkabk","kbakbbbbkabk",".kakbkkbkak.","..kkbbbbkk..","...kkkkkk...","..kaaaaaak..",".kaakaakaak.",".ka.k..k.ak."],
+drop:[".....kk.....",".....kk.....","....kbak....","....kbak....","...kbwaak...","...kwbaak...","..kbbaaaak..","..kbaaaaak..","..kaaaaaak..","...kaaaak...","....kkkk...."],
+flag:[".kk.........",".kbkkkkkkk..",".kbaacaaak..",".kbaaccaak..",".kbaacaaak..",".kbkkkkkkk..",".kb.........",".kb.........",".kb.........",".kb.........","kkkk........"],
+cart:["kk..........",".k..........",".kkkkkkkkkk.",".kbcbabcbak.",".kbbbbbbbk..","..kaaaaaak..","..kkkkkkk...","...k...k....","..kbk.kbk...","...k...k...."],
+firework:[".....c......","..c..c..c...","...c.c.c....","....cwc.....","cccwwwwwccc.","....cwc.....","...c.c.c....","..c..c..c...",".....k......",".....a......",".....k......",".....a......"],
+snowflake:[".....w......","..w..w..w...","...w.w.w....","....bbb.....","wwwbbcbbwww.","....bbb.....","...w.w.w....","..w..w..w...",".....w......","...kkkkk....","...kaaak....","...kkkkk...."],
+moon:["....kkkk....","...kbbbbk...","..kbbwbbbk..",".kbbbbbbk...",".kbbbbbk....",".kbbcbbk....",".kbbbbbk....",".kbbbbbbk...","..kbbbbbbk..","...kbbbbk...","....kkkk...."],
+server:["..kkkkkkkk..","..kaaaaaak..","..kacbwbak..","..kkkkkkkk..","..kaaaaaak..","..kacbwbak..","..kkkkkkkk..","..kaaaaaak..","..kacbwbak..","..kkkkkkkk..","...k....k..."],
+coin:["...kkkkkk...","..kbbbbbbk..",".kbbkkkkbak.",".kbbkbbbbak.",".kbbkkkkbak.",".kbbbbbkbak.",".kbbkkkkbak.",".kbbbbkbbak.","..kbbbbbak..","...kkkkkk..."],
+eye:["............","....kkkk....","..kkwwwwkk..",".kwwwaawwwk.","kwwwaccawwwk","kwwwaccawwwk",".kwwwaawwwk.","..kkwwwwkk..","....kkkk...."],
+dice:[".kkkkkkkk...",".kwwwwwwk...",".kwkwwwwkkkk",".kwwwwwwkwwk",".kwwwwkwkkwk",".kwwwwwwkwwk",".kkkkkkkkwwk","....kwwwwkwk","....kwwwwwwk","....kkkkkkkk"],
+broom:["..........k.",".........k..","........k...",".......k....","......k.....",".....k......","...kkkk.....","..kcccck....",".kcaacak....","kcaacaak....","kaakaak.....","kkkkkk......"],
+helmet:["...kkkkkk...","..kaaaaaak..",".kaabbaaaak.",".kaaaaaaaak.","kkkkkkkkkkkk",".kckkkkkck..",".kbbbbbbbk..","..kbbbbbk...","...kkkkk...."],
+globe:["...kkkkkk...","..kbbaaabk..",".kbaaabbbak.",".kbbaaabbak.",".kaabbaaaak.",".kaaabbaabk.",".kbaaaabbak.","..kbbaaabk..","...kkkkkk..."],
+anchor:[".....kk.....","....kbbk....",".....kk.....","...kkkkkk...",".....kk.....",".....kk.....",".k...kk...k.",".kk..kk..kk.","..kk.kk.kk..","...kkkkkk..."],
+briefcase:["....kkkk....","....k..k....",".kkkkkkkkkk.",".kaaaaaaaak.",".kaaaaaaaak.",".kkkkcckkkk.",".kaaaccaaak.",".kaaaaaaaak.",".kkkkkkkkkk."],
+star:[".....kk.....",".....kbk....","....kbbk....","kkkkkbbkkkkk",".kbbbbbbbbk.","..kbbcbbbk..","...kbbbbk...","..kbbkkbbk..",".kbk....kbk.",".kk......kk."],
+sign:[".....k......","....k.k.....","...k...k....",".kkkkkkkkkk.",".kcccccccck.",".kcwcwcwcwk.",".kcccccccck.",".kkkkkkkkkk."],
+mudhouse:["....kkkk....","...kaaaak...","..kaaaaaak..",".kkkkkkkkkk.",".kbbbkkbbbk.",".kbwbkkbwbk.",".kbbbbbbbbk.","cccccccccccc","ccaccaccacca","cacccaccccac"],
+starfort:[".....c......",".....k......","....kbk.....","...kbbbk....","..kbbbbbk...",".kkkkkkkkk..",".kakakakak..",".kakakakak..","kkkkkkkkkkk.","kaaaaaaaaak.","kkkkkkkkkkk."],
+alien:["...kkkkkk...","..kaaaaaak..",".kaaaaaaaak.","kaakkaakkaak","kakwkaakwkak","kaakkaakkaak",".kaaaaaaaak.","..kaakkaak..","...kaaaak...","....kaak....",".....kk....."],
+ufo:["....kkkk....","...kbwwbk...","..kbbbbbbk..","kkkkkkkkkkkk","kaacaacaacak",".kkkkkkkkkk.","...c.c.c....","..c..c..c...",".c...c...c.."],
+lizard:["........kkk.",".......kaaak","......kacaak",".....kaaaak.","..kkkaaakk..",".kaaaaaak...","kaakaaaak...","kak.kaaak...","kk..kak.k...",".....k......"],
+ghost:["...kkkkkk...","..kwwwwwwk..",".kwwwwwwwwk.",".kwkkwwkkwk.",".kwkkwwkkwk.",".kwwwwwwwwk.",".kwwwkkwwwk.",".kwwwwwwwwk.",".kwwwwwwwwk.",".kwkwwkwwkk.",".kk.kk.kk..."],
+lighthouse:[".....c......","....kkk.....","...kcwck....","....kkk.....","....kak.....","....kbk.....","....kak.....","...kbbbk....","...kaaak....","...kbbbk....","..kkkkkkk...","bbbbbbbbbbbb"],
+wizard:[".......k....","......kak...",".....kaak...",".....kacak..","....kaaaak..","....kacaak..","...kaaaaaak.","...kaaaaak..","..kccccccck.","kkkkkkkkkkkk","kbbbbbbbbbbk","kkkkkkkkkkkk"],
+angel:["...cccccc...","..c......c..","...cccccc...","....kkkk....","kk.kbbbbk.kk","kwkkbbbbkkwk","kwwkkkkkkwwk",".kwwkaakwwk.","..kwkaakwk..","...kkaakk...","....kaak....","....kkkk...."],
+demon:["k..........k","kk........kk",".kk.kkkk.kk.","..kkaaaakk..","..kaaaaaak..","..kackacak..","..kaaaaaak..","..kakkkkak..","...kwkwkk...","....kkkk....","...ka..ak..."],
+plane:["............",".....kk.....","....kbbk....","kkkkkbbkkkkk","kaaaaaaaaaak","kkkkkbbkkkkk","....kbbk....","...kkbbkk...","..k..kk..k..","..c......c..",".c........c.","c..........c"],
+agent:["...kkkkkk...","..kkkkkkkk..","..kbbbbbbk..",".kkkkkkkkkk.","..kkkbbkkk..","..kbbbbbbk..","..kbbkkbbk..","...kbbbbk...",".kkkkwwkkkk.","kkkkkwckkkkk","kkkkkwckkkkk"],
+pyramid:[".....kk.....","....kbbk....","....kwwk....","...kwccwk...","...kbwwbk...","..kbbbbbbk..","..kaaaaaak..",".kaakaakaak.",".kaaaaaaaak.","kkkkkkkkkkkk"],
+newspaper:["kkkkkkkkkk..","kwwwwwwwwkk.","kwkkkkkkwkwk","kwwwwwwwwkwk","kwkkkwkkwkwk","kwkkkwwwwkwk","kwkkkwkkwkwk","kwwwwwwwwkwk","kwkkwkkkwkwk","kwwwwwwwwkk.","kkkkkkkkkk.."],
+scroll:[".kkkkkkkkkk.","kbbkwwwwwwk.","kbkwwwwwwk..",".kwkkkkwwk..",".kwwwwwwwk..",".kwkkkkkwk..",".kwwwwwwwk..",".kwkkkwwwk..",".kwwwwwwkkk.","..kwwwwkbbk.","..kkkkkkkk.."],
+lantern:["....kkkk....","....k..k....","...kkkkkk...","..kaaaaaak..","..kbcwcbak..","..kbcwcbak..","..kbcccbak..","..kbbbbbak..","..kaaaaaak..","...kkkkkk..."],
+crown:["............","k....k....k.","kk..kkk..kk.","kck.kck.kck.","kaakkakkaak.","kaaaaaaaaak.","kacacacacak.","kaaaaaaaaak.","kkkkkkkkkkk."],
+wave:["............","...kkkk.....","..kbwwbk....",".kbbkkbbk...",".kbk..kbk...","kbbk...kk.k.","kaabk...kbk.","kaaabkkkbak.","kaaaaaaaaak.","kkkkkkkkkkk."]
+};
+const GSPR={orb:'rocket',tank:'ship',drone:'drone',paper:'building',doom:'phone',wx:'cloud',strike:'fist',trench:'shovel',safe:'chip',bots:'robot',seat:'chair',shield:'shield',cable:'tv',monkey:'monkey',salt:'drop',exile:'flag',groc:'cart',boom:'firework',frozen:'snowflake',moon:'moon',dc:'server',shut:'sign',coin:'coin',spies:'eye',odds:'dice',clean:'broom',merc:'helmet',flat:'globe',watch:'phone',port:'anchor',shell:'briefcase',fans:'star',mud:'mudhouse',star:'starfort',grey:'alien',a51:'ufo',rept:'lizard',light:'lighthouse',sbi:'ghost',polt:'ghost',wiz:'wizard',angel:'angel',demon:'demon',hollow:'globe',chem:'plane',deny:'moon',mib:'agent',specter:'ghost'};
+const CSPR={ledger:'coin',cloud:'cloud',velvet:'crown',static:'tv',lantern:'lantern',tide:'wave',tartaria:'starfort'};
+const ESPR=['ship','cloud','shield','chair','robot','shovel','sign','cart','moon','firework','snowflake','drone','fist','flag','monkey','newspaper','drop','ghost','newspaper','wizard','flag','scroll','ship','scroll','ufo','scroll','scroll','rocket','eye','cloud','fist','chip','mudhouse','ufo','moon','angel','wizard','ghost'];
+const PAL={
+ledger:{k:'#2b1d0e',a:'#c9962b',b:'#f6dc8a',c:'#6b8f3a',bg:'#1f150b'},
+cloud:{k:'#0b2a3a',a:'#2aa7c9',b:'#c4f1ff',c:'#ff6fb1',bg:'#0d2433'},
+velvet:{k:'#2a0b1c',a:'#a1275c',b:'#f2a6c6',c:'#f2c14e',bg:'#22091a'},
+static:{k:'#151518',a:'#7d8490',b:'#e8eaee',c:'#9be564',bg:'#101014'},
+lantern:{k:'#1f0e06',a:'#c4531f',b:'#ffbf7a',c:'#ffe9a8',bg:'#1c0c05'},
+tide:{k:'#06233a',a:'#1d7f99',b:'#8fe0d4',c:'#f4e3b2',bg:'#051c2e'},
+tartaria:{k:'#1e1530',a:'#7457b3',b:'#d2c2ff',c:'#e0ad4a',bg:'#160f26'}
+};
+const EPAL={news:{k:'#1a1412',a:'#c8322a',b:'#f8cfbf',c:'#f2c14e',bg:'#3a1512'},hist:{k:'#21180e',a:'#9a7a43',b:'#efdcae',c:'#c8322a',bg:'#2e2416'},rumor:{k:'#150f22',a:'#6a4fa0',b:'#d8caff',c:'#9be564',bg:'#1b1230'}};
+const BACKPAL={k:'#0a2c21',a:'#d8b45a',b:'#f3eddf',c:'#c8322a',bg:'#124a37'};
+const PAT={Occ:'stars',Weird:'stars',Tech:'stars',Est:'bricks',Corp:'bricks',Crim:'bricks',Grass:'hills',Peace:'hills',Reb:'hills',Media:'rays',Main:'rays',Viol:'rays'};
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+[...Object.values(PAL),...Object.values(EPAL),BACKPAL].forEach(p=>p.p=mix(p.b,'#ffffff',.72));
+Object.values(EPAL).forEach(p=>p.p=mix(p.b,'#ffffff',.55));
+function npal(g){const a=AL[g.a[0]][1],c=g.a[1]?AL[g.a[1]][1]:'#f2c14e';return {k:'#17130f',a,b:mix(a,'#ffffff',.6),c:mix(c,'#ffffff',.3),bg:mix(a,'#000000',.62),p:'#f3eddf'}}
+const vars=P=>`--k:${P.k};--a:${P.a};--b:${P.b};--c:${P.c};--p:${P.p};--bg:${P.bg}`;
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ART={},RGB={},rgb=h=>RGB[h]||(RGB[h]=hx(h));
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function art(seed,spr,P,pat){
+  const key=[seed,spr,P.a,P.bg,pat].join('|');if(ART[key])return ART[key];
+  const W=64,H=28,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const x=cv.getContext('2d'),img=x.createImageData(W,H),D=img.data,R=rng(hash(seed));
+  const px=(i,j,col)=>{if(i<0||j<0||i>=W||j>=H)return;const c=rgb(col),o=(j*W+i)*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255};
+  const dk=(i,j,f)=>{if(i<0||j<0||i>=W||j>=H)return;const o=(j*W+i)*4;D[o]*=f;D[o+1]*=f;D[o+2]*=f};
+  const dith=(i,j,t)=>t*16>BAYER[(j&3)*4+(i&3)];
+  const bg=P.bg,top=mix(bg,'#000000',.3),bot=mix(bg,P.a,.25),bg2=mix(bg,P.a,.38),bg3=mix(bg,P.b,.55),hi=mix(P.b,'#ffffff',.5),cx=32,cy=14;
+  for(let j=0;j<H;j++){const t=j/(H-1);for(let i=0;i<W;i++)px(i,j,dith(i,j,t)?bot:top)}
+  if(pat==='stars'){
+    if(R()<.65){const mx=R()<.5?8:55,my=7,r=5,ring=R()<.4;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const d=i*i+j*j;if(d<=r*r){const sh=i+j;px(mx+i,my+j,sh>2?bg2:sh<-3?hi:bg3)}}
+      if(ring)for(let i=-8;i<=8;i++)px(mx+i,my+Math.round(i*.25),bg3)}
+    for(let n=0;n<40;n++)px(R()*W|0,R()*H|0,R()<.3?bg3:bg2);
+    for(let n=0;n<5;n++){const i=3+R()*(W-6)|0,j=2+R()*(H-10)|0;px(i,j,hi);px(i-1,j,bg3);px(i+1,j,bg3);px(i,j-1,bg3);px(i,j+1,bg3);if(R()<.5){px(i-2,j,bg2);px(i+2,j,bg2)}}
+  }else if(pat==='bricks'){
+    const mort=mix(top,'#000000',.25);
+    for(let j=0;j<H;j++){const row=j>>2,off=(row%2)*4;for(let i=0;i<W;i++){const bx=Math.floor((i+off)/8);
+      if(j%4===3||(i+off)%8===7)px(i,j,mort);
+      else{const tn=hash(seed+row+'|'+bx)%4;let c=[bg2,mix(bg2,bot,.5),bot,mix(bg2,P.b,.12)][tn];if(j%4===0||(i+off)%8===0)c=mix(c,P.b,.2);px(i,j,dith(i,j,j/H*.7)?mix(c,'#000000',.15):c)}}}
+    for(let i=0;i<W;i++)for(let j=0;j<4;j++)if(dith(i,j,(4-j)/5))dk(i,j,.7);
+  }else if(pat==='hills'){
+    const sx=R()<.5?12:52,sy=8,sun=mix(bg,P.c,.45),sun2=mix(bg,P.c,.25);
+    for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const d=Math.hypot(i,j);if(d<=4.5)px(sx+i,sy+j,sun);else if(d<=7&&dith(sx+i,sy+j,(7-d)/4))px(sx+i,sy+j,sun2)}
+    for(let n=0;n<3;n++){const c0=R()*W|0,c1=2+R()*6|0;for(let i=0;i<10;i++)px(c0+i,c1,mix(bg3,bot,.4));for(let i=2;i<7;i++)px(c0+i,c1-1,mix(bg3,bot,.4))}
+    const o1=R()*6,o2=R()*6;
+    for(let i=0;i<W;i++){const h1=14+Math.round(Math.sin(i/7+o1)*3);for(let j=h1;j<H;j++)px(i,j,dith(i,j,.35)?bg2:mix(bg2,top,.3));
+      const h2=20+Math.round(Math.sin(i/5+o2)*2);for(let j=h2;j<H;j++)px(i,j,j===h2?mix(bg3,P.b,.3):dith(i,j,.5)?mix(bg2,bg,.4):mix(bg2,top,.4));
+      if(R()<.22){px(i,h2-1,bg3);if(R()<.4)px(i,h2-2,bg3)}}
+  }else{
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){const a=Math.atan2((j-cy)*2,i-cx),r=Math.floor((a+Math.PI)*8/Math.PI)%2,d=Math.hypot(i-cx,(j-cy)*2);if(r&&dith(i,j,Math.min(.9,.25+d/50)))px(i,j,bg2)}
+  }
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const d=Math.hypot((i-cx)/1.3,j-cy);if(d<13&&dith(i,j,(13-d)/26))px(i,j,mix(bg3,P.c,.3))}
+  const sp=SPR[spr]||SPR.eye,col={k:P.k,a:P.a,b:P.b,c:P.c,w:'#fbf7ec'},rows=sp.length;
+  const ox=20,oy=Math.max(0,Math.floor((H-rows*2)/2));
+  const cell=(i,j)=>{const r=sp[j];if(!r)return null;const ch=r[i];return ch&&col[ch]?ch:null};
+  const gy=Math.min(H-2,oy+rows*2);for(let i=-10;i<=10;i++){px(cx+i,gy,mix(bg,'#000000',.55));if(Math.abs(i)<7)px(cx+i,gy+1,mix(bg,'#000000',.4))}
+  const shc=mix(bg,'#000000',.6);
+  for(let j=0;j<rows;j++)for(let i=0;i<12;i++)if(cell(i,j)){const X=ox+2*i+2,Y=oy+2*j+2;px(X,Y,shc);px(X+1,Y,shc);px(X,Y+1,shc);px(X+1,Y+1,shc)}
+  const rim=mix(P.c,'#ffffff',.25);
+  for(let j=-1;j<=rows;j++)for(let i=-1;i<=12;i++){if(cell(i,j))continue;const X=ox+2*i,Y=oy+2*j;
+    if(cell(i+1,j)){px(X+1,Y,rim);px(X+1,Y+1,rim)}
+    if(cell(i,j+1)){px(X,Y+1,rim);px(X+1,Y+1,rim)}}
+  for(let j=0;j<rows;j++)for(let i=0;i<12;i++){const ch=cell(i,j);if(!ch)continue;const X=ox+2*i,Y=oy+2*j,base=col[ch];
+    if(ch==='k'){px(X,Y,base);px(X+1,Y,base);px(X,Y+1,base);px(X+1,Y+1,base);continue}
+    const e=(a,b)=>{const n=cell(i+a,j+b);return !n||n==='k'};
+    const lt=ch==='w'?'#ffffff':mix(base,'#ffffff',.38),dd=mix(base,'#000000',.3);
+    const U=e(0,-1),Dn=e(0,1),Lf=e(-1,0),Rt=e(1,0);
+    px(X,Y,U||Lf?lt:base);px(X+1,Y,U?lt:Rt?dd:base);px(X,Y+1,Dn?dd:Lf?lt:base);px(X+1,Y+1,Dn||Rt?dd:base);
+    if(U&&Lf&&ch!=='w')px(X,Y,'#ffffff');}
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const d=Math.hypot((i-cx)/cx,(j-cy)/cy);if(d>.92&&dith(i,j,(d-.92)*2.2))dk(i,j,.62)}
+  x.putImageData(img,0,0);
+  return ART[key]=cv.toDataURL();
+}
+const NUM={};let nn=0;
+CABALS.forEach(c=>NUM['C:'+c.id]=++nn);GROUPS.forEach(g=>NUM[g.id]=++nn);EVENTS.forEach((_,i)=>NUM['E'+i]=++nn);
+const TOTAL=nn,num=id=>String(NUM[id]).padStart(2,'0');
+let view='play',deckF='all',deckP='none';
+
+let S=null,busy=false,pending=null;
+const $=s=>document.querySelector(s);
+const r6=()=>1+Math.floor(Math.random()*6);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const isCab=id=>id.startsWith('C:');
+const live=()=>!!(S&&S.pl);
+const ev=()=>live()&&S.ev!=null?EVENTS[S.ev]:null;
+const winN=()=>({2:10,3:9,4:8})[S.pl.length];
+const mk=id=>({g:id,k:Array(isCab(id)?4:GM[id].s).fill(null)});
+function walk(n,fn,d=0,p=null,i=-1){fn(n,d,p,i);n.k.forEach((c,j)=>c&&walk(c,fn,d+1,n,j))}
+function owner(id){if(!live())return null;for(let pi=0;pi<S.pl.length;pi++){let r=null;walk(S.pl[pi].root,(n,d,p,i)=>{if(n.g===id)r={pi,n,d,p,i}});if(r)return r}return null}
+function ctrl(pi){const o=[];walk(S.pl[pi].root,n=>{if(!isCab(n.g))o.push(n.g)});return o}
+function all(pi){const o=[];walk(S.pl[pi].root,n=>o.push(n.g));return o}
+function nm(id){return isCab(id)?CM[id.slice(2)].n:GM[id].n}
+function pow(id){if(isCab(id))return 9;const g=GM[id],e=ev();let v=g.p;if(e&&e.pow)g.a.forEach(a=>v+=e.pow[a]||0);return Math.max(0,v)}
+function trans(id){return isCab(id)?9:Math.min(GM[id].t,pow(id))}
+function res(id){const g=GM[id],e=ev();let v=g.r;if(e&&e.res)g.a.forEach(a=>v+=e.res[a]||0);const o=owner(id);if(o&&S.pl[o.pi].cab==='static')v+=2;return Math.max(0,v)}
+function inc(id,pi){if(isCab(id))return 8;const g=GM[id],e=ev();if(e&&e.zero&&g.a.some(a=>e.zero.includes(a)))return 0;let v=g.i;if(e){if(e.inc)g.a.forEach(a=>v+=e.inc[a]||0);if(e.incAll)v+=e.incAll}if(live()&&S.pl[pi]&&S.pl[pi].cab==='tide'&&g.a.includes('Corp'))v+=1;return Math.max(0,v)}
+const totalInc=pi=>all(pi).reduce((s,id)=>s+inc(id,pi),0);
+function prob(t){return t<1?1/20:Math.min(t,19)/20}
+const rollD20=()=>1+Math.floor(Math.random()*20);
+function log(h,k='',cab){if(!S.feed)S.feed=[];S.feed.push({h,k,c:cab?(PAL[cab]||EPAL[cab]||{}).a||'':''})}
+const who=pi=>pi===0?'You':CM[S.pl[pi].cab].n;
+function aimText(pi,type,att,tgt,aid,spend,t,o){
+  const held=o?(o.pi===0?' (one of yours)':` (held by ${CM[S.pl[o.pi].cab].n})`):' from the open market';
+  return `<b>${who(pi)}</b> ${pi===0?'send':'sends'} ${nm(att)} to ${type==='c'?'take over':'destroy'} <b>${nm(tgt)}</b>${held}${aid&&aid.length?`, helped by ${aid.map(nm).join(' and ')}`:''}${spend?`, spending ${spend} MB`:''}. Needs <b>${t} or less</b> on the d20.`;
+}
+
+function goalMet(pi){
+  const P=S.pl[pi],c=ctrl(pi),has=a=>c.filter(id=>GM[id].a.includes(a)).length;
+  if(c.length>=winN())return 'took control of '+c.length+' groups';
+  switch(P.cab){
+    case'ledger':return P.mb>=90&&'hoarded 90 MB';
+    case'cloud':return has('Tech')>=5&&'controls 5 Tech groups';
+    case'velvet':return has('Est')>=5&&'controls 5 Establishment groups';
+    case'static':return c.filter(id=>GM[id].a.some(a=>a==='Weird'||a==='Media')).length>=6&&'controls 6 Weird or Media groups';
+    case'lantern':return P.kills>=6&&'destroyed 6 groups';
+    case'tide':return totalInc(pi)>=30&&'earns 30 MB per turn';
+    case'tartaria':return has('Occ')>=5&&'controls 5 Occult groups';
+  }
+  return false;
+}
+function goalProg(pi){
+  const P=S.pl[pi],c=ctrl(pi),has=a=>c.filter(id=>GM[id].a.includes(a)).length;
+  const g={ledger:[P.mb,90],cloud:[has('Tech'),5],velvet:[has('Est'),5],static:[c.filter(id=>GM[id].a.some(a=>a==='Weird'||a==='Media')).length,6],lantern:[P.kills,6],tide:[totalInc(pi),30],tartaria:[has('Occ'),5]}[P.cab];
+  return {groups:[c.length,winN()],goal:g};
+}
+function checkWin(){for(let pi=0;pi<S.pl.length;pi++){const w=goalMet(pi);if(w){S.win={pi,why:w};return true}}return false}
+
+function attackers(type,pi){return all(pi).filter(id=>!S.acted.includes(id)&&pow(id)>0&&(type!=='c'||owner(id).n.k.includes(null)))}
+function targets(pi){const t=[...S.un];S.pl.forEach((p,j)=>{if(j!==pi)t.push(...ctrl(j))});return t}
+
+function calc(type,pi,att,tgt,aid=[],spend=0,def=0){
+  const L=[],add=(l,v)=>{if(v)L.push([l,v])};
+  add('Base (d20)',6);
+  add(nm(att)+' power',pow(att));
+  aid.forEach(a=>add(nm(a)+' aid',trans(a)));
+  if(type==='c')add(nm(tgt)+' resistance',-res(tgt));else add(nm(tgt)+' power',-Math.max(1,pow(tgt)));
+  const ta=GM[tgt].a;
+  if(!isCab(att)){let m=0;GM[att].a.forEach(a=>{if(ta.includes(a))m+=type==='c'?4:-4;if(OPP[a]&&ta.includes(OPP[a]))m+=type==='c'?-4:4});add('Alignment',m)}
+  const cab=S.pl[pi].cab;
+  if(cab==='cloud'&&ta.includes('Tech'))add('Cloud Choir bonus',3);
+  if(cab==='velvet'&&ta.includes('Est'))add('Velvet Ministry bonus',3);
+  if(cab==='lantern'&&type==='d')add('Iron Lantern bonus',4);
+  if(cab==='tartaria'&&ta.includes('Occ'))add('Tartarian Restoration bonus',3);
+  const o=owner(tgt);if(o)add('Close to its cabal',-(o.d===1?6:o.d===2?3:1));
+  add('MB you spend',cab==='ledger'?spend*2:spend);
+  add('MB the defender spends',-def);
+  return {L,t:L.reduce((s,x)=>s+x[1],0)};
+}
+
+function resolve(type,pi,att,tgt,aid,spend,def){
+  const P=S.pl[pi],o=owner(tgt),unBefore=S.un.length;
+  const {t}=calc(type,pi,att,tgt,aid,spend,def);
+  P.mb-=spend;if(o)S.pl[o.pi].mb-=def;
+  const roll=rollD20(),sum=roll,ok=roll===1||(roll<=t&&roll<20),rk='r'+S.feed.length+'-'+Date.now();
+  sfx('dice');sfx(ok?(type==='d'?'boom':'win'):'fail',.8);
+  S.acted.push(att,...aid);S.acts--;
+  if(ok){
+    if(type==='c'){
+      let node;if(o){node=o.n;o.p.k[o.i]=null}else{S.un=S.un.filter(x=>x!==tgt);node=mk(tgt)}
+      const a=owner(att).n;a.k[a.k.indexOf(null)]=node;
+    }else{
+      if(o){o.p.k[o.i]=null;o.n.k.forEach(c=>c&&walk(c,n=>S.un.push(n.g)))}else S.un=S.un.filter(x=>x!==tgt);
+      S.dead.push(tgt);P.kills++;
+    }
+  }
+  const freed=ok&&type==='d'&&o?S.un.length-unBefore:0;
+  let msg=`Rolled <b>${roll}</b> on the d20 against ${t}${def?`, after ${o.pi===0?'your':'their'} ${def} MB defence`:''}. `;
+  if(ok&&roll===1&&t<1)msg+='<b>Natural 1!</b> ';
+  if(!ok)msg+=`<span class="r">Failed.</span>${roll===20?' A natural 20 always fails.':''} ${nm(tgt)} holds out.`;
+  else if(type==='c')msg+=`<span class="r">Success.</span> ${nm(tgt)} now answers to ${pi===0?'you':CM[P.cab].n}.`;
+  else msg+=`<span class="r">Destroyed.</span> ${nm(tgt)} is out of the game${freed?`, and ${freed} group${freed>1?'s':''} it controlled ${freed>1?'go':'goes'} back to the market`:''}.`;
+  log(msg,ok?'res-ok':'res-no',P.cab);
+  return {roll,sum,t,ok,rk};
+}
+
+function drawEvent(){
+  if(!S.evDeck.length)S.evDeck=shuffle(EVENTS.map((_,i)=>i).filter(i=>i!==S.ev));
+  S.ev=S.evDeck.pop();const e=ev();sfx(e.k||'news',.15);
+  log(`<b>New event card (${e.k==='hist'?'history, '+e.y:e.k==='rumor'?'rumour':'news'}): ${e.h}.</b> ${e.e}`,'event',e.k||'news');
+  if(e.now==='moon')S.pl.forEach(p=>p.mb+=3);
+  if(e.now==='water')S.pl.forEach(p=>p.mb+=2);
+  if(e.now==='war')S.pl.forEach(p=>p.mb=Math.max(0,p.mb-3));
+  if(e.now==='exile'&&S.deck.length)S.un.push(S.deck.pop());
+  if(e.now==='assets'){const s=[...S.pl].sort((a,b)=>b.mb-a.mb),r=s[0],p=s[s.length-1];if(r!==p){const x=Math.min(8,r.mb);r.mb-=x;p.mb+=x}}
+}
+
+function startTurn(){
+  const P=S.pl[S.cur];
+  if(S.cur===0)S.round++;
+  log(`Round ${S.round} · ${S.cur===0?'Your turn':CM[P.cab].n+'’s turn'}`,'turn');
+  if(S.cur===0)drawEvent();
+  const gain=totalInc(S.cur);P.mb+=gain;S.acts=2;S.acted=[];S.mode=null;S.sel=null;S.lastInc=gain;S.hold=false;
+  let dealt='';if(S.deck.length&&S.un.length<8){const g=S.deck.pop();S.un.push(g);dealt=` ${GM[g].n} is dealt into the market.`}
+  log(`<b>${who(S.cur)}</b> ${S.cur===0?'collect':'collects'} <b>${gain} MB</b> income (now ${P.mb} MB).${dealt}`,'income',P.cab);
+  if(S.cur===0)sfx('coin',.9);
+  render();
+  if(P.ai)runAI();
+}
+function endTurn(){
+  if(S.win)return render();
+  sfx('whoosh');S.cur=(S.cur+1)%S.pl.length;startTurn();
+}
+
+function aiDef(pi,type,att,tgt,attPi,aid,spend){
+  const D=S.pl[pi],t=calc(type,attPi,att,tgt,aid,spend,0).t;
+  if(t<6)return 0;return Math.max(0,Math.min(Math.floor(D.mb/3),t-5));
+}
+function aiPick(pi){
+  const P=S.pl[pi],mult=P.cab==='ledger'?2:1,lead=Math.max(...S.pl.map((_,j)=>j===pi?0:ctrl(j).length));
+  const mine=all(pi);let best=null;
+  for(const type of ['c','d'])for(const att of attackers(type,pi))for(const tgt of targets(pi)){
+    const o=owner(tgt);
+    if(type==='d'&&!o&&P.cab!=='lantern')continue;
+    let aid=[],base=calc(type,pi,att,tgt).t;
+    for(const a of mine.filter(g=>g!==att&&!S.acted.includes(g)&&trans(g)>0).sort((x,y)=>trans(y)-trans(x))){if(base>=13)break;aid.push(a);base=calc(type,pi,att,tgt,aid).t}
+    const spend=Math.max(0,Math.min(Math.floor(P.mb*.6),Math.ceil((13-base)/mult)));
+    const p=prob(base+spend*mult-(o?2:0));
+    const g=GM[tgt];
+    let v;
+    if(type==='c'){
+      v=2+g.i*.4+g.s*.6;
+      const fit={cloud:'Tech',velvet:'Est',tide:'Corp',tartaria:'Occ'}[P.cab];
+      if(fit&&g.a.includes(fit))v+=2.5;
+      if(P.cab==='static'&&g.a.some(a=>a==='Weird'||a==='Media'))v+=2.5;
+      if(o&&ctrl(o.pi).length===lead)v+=1;
+    }else{v=(o?1.4:.6)+(P.cab==='lantern'?2.5:0);if(o&&ctrl(o.pi).length===lead)v+=1}
+    const sc=p*v-spend*.06-aid.length*.15;
+    if(!best||sc>best.sc)best={sc,type,att,tgt,aid,spend};
+  }
+  return best&&best.sc>.7?best:null;
+}
+let act=null,fast=false;
+const pace=ms=>wait(fast?ms/5:ms);
+async function runAI(){
+  if(busy)return;busy=true;fast=false;const pi=S.cur,P=S.pl[pi];
+  act={pi,phase:'think'};render();await pace(1200);
+  while(S.acts>0&&!S.win&&S.cur===pi){
+    const m=aiPick(pi),no=3-S.acts;
+    if(!m){P.mb+=5;S.acts--;act={pi,phase:'money',no};log(`<b>${who(pi)}</b> skips attacking and raises <b>5 MB</b> (now ${P.mb} MB).`,'money',P.cab);sfx('coin');render();await pace(1500);continue}
+    const o=owner(m.tgt),t0=calc(m.type,pi,m.att,m.tgt,m.aid,m.spend,0).t;
+    act={pi,phase:'aim',no,...m,t:t0};
+    log(aimText(pi,m.type,m.att,m.tgt,m.aid,m.spend,t0,o),'aim',P.cab);sfx('select');render();await pace(1900);
+    let def=0;
+    if(o){if(o.pi===0)def=await askDefend(pi,m);else def=aiDef(o.pi,m.type,m.att,m.tgt,pi,m.aid,m.spend)}
+    if(def&&o.pi!==0)log(`<b>${CM[S.pl[o.pi].cab].n}</b> spends ${def} MB defending ${nm(m.tgt)}.`,'def',S.pl[o.pi].cab);
+    const r=resolve(m.type,pi,m.att,m.tgt,m.aid,m.spend,def);
+    act={...act,phase:'roll',...r,def};checkWin();render();await pace(2300);
+  }
+  act=null;busy=false;save();
+  if(S.win)render();else endTurn();
+}
+
+/* ---------- rendering ---------- */
+function card(id,o={}){
+  const {click=false,sel=false,used=false,tag='button'}=o;
+  const cls=`card${click?' ok':''}${sel?' sel':''}${used?' used':''}`;
+  const at=tag==='button'?`data-g="${id}" ${click?'':'disabled'}`:'';
+  if(isCab(id)){const cid=id.slice(2),c=CM[cid],P=PAL[cid];
+    return `<${tag} class="${cls} cab" style="${vars(P)}" ${at}><div class="ct"><b>${c.n}</b><span>No. ${num(id)}</span></div><div class="aw"><img class="art" src="${art(id,CSPR[cid],P,'rays')}" alt=""></div><div class="st"><span>P 9/9</span><span>$8</span><span>4 slots</span></div><div class="ab">${c.ab}</div><div class="ab"><i>Secret goal:</i> ${c.goal}</div><div class="cf"><span>Cabal</span><span>${num(id)} / ${TOTAL}</span></div></${tag}>`}
+  const g=GM[id],ow=o.deck?null:owner(id),pi=ow?ow.pi:0;
+  const P=o.pal||(ow?PAL[S.pl[ow.pi].cab]:npal(g));
+  const cmp=(v,b)=>v>b?'up':v<b?'dn':'';
+  const L=live()&&!o.deck,Pw=L?pow(id):g.p,R=L?res(id):g.r,I=L?inc(id,pi):g.i,T=L?trans(id):g.t;
+  const who=ow?CM[S.pl[ow.pi].cab].n:(o.pal&&o.palName)||(L?'Uncontrolled':'Group');
+  return `<${tag} class="${cls}" style="${vars(P)}" ${at} aria-label="${g.n}"><div class="ct"><b>${g.n}</b><span>No. ${num(id)}</span></div><div class="aw"><img class="art" src="${art(id,GSPR[id],P,PAT[g.a[0]])}" alt=""></div><div class="st"><span class="${cmp(Pw,g.p)}" title="Power / transferable power">P ${Pw}/${T}</span><span class="${cmp(R,g.r)}" title="Resistance">R ${R}</span><span class="${cmp(I,g.i)}" title="Income">$${I}</span>${g.s?`<span title="Control slots">${g.s} slot${g.s>1?'s':''}</span>`:''}</div><div class="al">${g.a.map(a=>`<em style="background:${AL[a][1]}">${AL[a][0]}</em>`).join('')}</div><div class="fl">${g.f}</div><div class="cf"><span>${who}</span><span>${num(id)} / ${TOTAL}</span></div></${tag}>`;
+}
+function evCard(i,wide){
+  const e=EVENTS[i],k=e.k||'news',P=EPAL[k];
+  const kick=k==='hist'?'History · '+e.y:k==='rumor'?'Rumour':'News · Dec 2026';
+  const src=k==='hist'?'A real historical event.':k==='rumor'?'A conspiracy theory. Not true, but your groups believe it.':'Based on news reported in December 2026, played for satire.';
+  return `<div class="card ev${wide?' wide':''}" style="${vars(P)}"><div class="ct"><b>${kick}</b><span>No. ${num('E'+i)}</span></div><div class="aw"><img class="art" src="${art('E'+i,ESPR[i]||'eye',P,k==='rumor'?'stars':k==='hist'?'hills':'rays')}" alt=""></div><div class="eh">${e.h}</div><div class="fl" style="font-style:normal">${e.d}</div><div class="fx">${e.e}</div><div class="cf"><span>${src}</span><span>${num('E'+i)}/${TOTAL}</span></div></div>`;
+}
+function backCard(mini){return `<div class="card back${mini?' mini':''}" style="${vars(BACKPAL)}"><div class="aw"><img class="art" src="${art('back','pyramid',BACKPAL,'rays')}" alt=""></div><b>Hidden Hand</b><span>${TOTAL} cards</span></div>`}
+function swatch(k){const P=k==='none'?{k:'#17130f',a:'#7b6f5c',b:'#e8dcc0',c:'#c8322a'}:PAL[k];return ['k','a','b','c'].map(x=>`<i style="background:${P[x]}"></i>`).join('')}
+function renderDeck(){
+  const el=$('#deck');
+  const F=[['all','All'],['cab','Cabals'],['grp','Groups'],['news','News'],['hist','History'],['rumor','Rumours']];
+  const pals=[['none','Uncontrolled'],...CABALS.map(c=>[c.id,c.n])];
+  const pp=deckP==='none'?null:PAL[deckP],pn=deckP==='none'?null:CM[deckP].n;
+  const show=k=>deckF==='all'||deckF===k;
+  let h='';
+  if(show('cab'))h+=`<h3>Cabals</h3><div class="row deckgrid">${backCard()}${CABALS.map(c=>card('C:'+c.id,{tag:'div'})).join('')}</div>`;
+  if(show('grp'))h+=`<h3>Groups</h3><p class="note">Each cabal paints the groups it controls in its own colours. Pick a palette to preview it:</p><div class="row">${pals.map(([k,l])=>`<button class="sw ${deckP===k?'on':''}" data-dp="${k}">${swatch(k)}<span>${l}</span></button>`).join('')}</div><div class="row deckgrid" style="margin-top:14px">${GROUPS.map(g=>card(g.id,{tag:'div',pal:pp,palName:pn,deck:true})).join('')}</div>`;
+  const evs=EVENTS.map((e,i)=>[e,i]).filter(([e])=>deckF==='all'||(e.k||'news')===deckF);
+  if(deckF==='all'||['news','hist','rumor'].includes(deckF))h+=`<h3>Event cards</h3><div class="row deckgrid">${evs.map(([,i])=>evCard(i)).join('')}</div>`;
+  el.innerHTML=`<h2>The deck <small>${TOTAL} cards: ${CABALS.length} cabals, ${GROUPS.length} groups, ${EVENTS.length} events</small></h2><div class="row">${F.map(([k,l])=>`<button class="btn ${deckF===k?'on':''}" data-df="${k}">${l}</button>`).join('')}</div>${h}`;
+}
+function eligible(id,pi){
+  if(S.cur!==0||busy||S.win||!S.mode)return false;
+  if(S.mode==='att')return pi===0&&attackers(S.sel.type,0).includes(id);
+  if(S.mode==='tgt')return pi!==0&&targets(0).includes(id);
+  return false;
+}
+function mini(id,o={}){
+  const {click=false,sel=false,used=false,dim=false,badge='',tag='button'}=o;
+  const cls=`mc${click?' ok':''}${sel?' sel':''}${used?' used':''}${dim?' dim':''}`,at=tag==='button'?`data-g="${id}"`:'';
+  const bd=badge?`<span class="badge">${badge}</span>`:'';
+  if(isCab(id)){const cid=id.slice(2),P=PAL[cid];return `<${tag} class="${cls}" style="${vars(P)}" ${at} aria-label="${CM[cid].n}">${bd}<div class="aw"><img class="art" src="${art(id,CSPR[cid],P,'rays')}" alt=""></div><b>${CM[cid].n}</b><div class="ms"><span title="Power">P9</span><span title="Income per turn">$8</span></div><div class="ctag">Cabal · 4 slots</div></${tag}>`}
+  const g=GM[id],ow=o.deck?null:owner(id),pi=ow?ow.pi:0,P=ow?PAL[S.pl[ow.pi].cab]:npal(g);
+  const L=live()&&!o.deck,Pw=L?pow(id):g.p,R=L?res(id):g.r,I=L?inc(id,pi):g.i,T=L?trans(id):g.t;
+  const cmp=(v,b)=>v>b?'up':v<b?'dn':'';
+  return `<${tag} class="${cls}" style="${vars(P)}" ${at} aria-label="${g.n}">${bd}<div class="aw"><img class="art" src="${art(id,GSPR[id],P,PAT[g.a[0]])}" alt=""></div><b>${g.n}</b><div class="ms"><span class="${cmp(Pw,g.p)}" title="Power ${Pw}. Can lend ${T} when helping.">P${Pw}</span><span class="${cmp(R,g.r)}" title="Resistance">R${R}</span><span class="${cmp(I,g.i)}" title="Income per turn">$${I}</span></div><div class="tg">${g.a.map(a=>`<em style="background:${AL[a][1]}">${AL[a][0]}</em>`).join('')}${g.s?`<span class="sl">${g.s} slot${g.s>1?'s':''}</span>`:''}</div></${tag}>`;
+}
+const pct=a=>Math.min(100,Math.round(a[0]/a[1]*100));
+function oddsBadge(id){if(S.mode!=='tgt')return '';const c=calc(S.sel.type,0,S.sel.att,id);return Math.round(prob(c.t)*100)+'%'}
+function orgNode(n,pi){
+  const mine=pi===0,el=eligible(n.g,pi);
+  const dim=!!(S.mode&&S.cur===0&&!busy&&!el&&(S.mode==='att'?mine:!mine));
+  const used=S.cur===pi&&S.acted.includes(n.g);
+  const kids=n.k.map(c=>c?`<li>${orgNode(c,pi)}</li>`:(mine?`<li><div class="slot2">Open slot<br>holds 1 group</div></li>`:'')).join('');
+  return mini(n.g,{click:el,sel:S.sel&&S.sel.att===n.g,used,dim,badge:el?oddsBadge(n.g):''})+(kids?`<ul>${kids}</ul>`:'');
+}
+const orgTree=pi=>`<div class="tree" style="--line:${PAL[S.pl[pi].cab].a}"><ul><li>${orgNode(S.pl[pi].root,pi)}</li></ul></div>`;
+const arrow='<svg viewBox="0 0 90 22" aria-hidden="true"><path d="M2 11h76M68 3l10 8-10 8" fill="none" stroke="#f2c14e" stroke-width="4" stroke-linecap="square"/></svg>';
+function tracker(){
+  const ps=S.pl.map((p,pi)=>{const g=goalProg(pi),P=PAL[p.cab],cur=S.cur===pi&&!S.win;
+    return `<div class="pc${cur?' cur':''}${S.win&&S.win.pi===pi?' won':''}" style="${vars(P)}">${cur?`<span class="now">${pi===0?'Your turn':'Playing now'}</span>`:S.win&&S.win.pi===pi?'<span class="now" style="background:#8ff0b5">Winner</span>':''}<img class="pimg" src="${art('C:'+p.cab,CSPR[p.cab],P,'rays')}" alt=""><div class="pt"><b>${pi===0?'You: ':''}${CM[p.cab].n}</b><div class="m">${p.mb} MB · +${totalInc(pi)} a turn</div><div class="bars"><div class="bar" title="Groups: ${g.groups[0]} of ${g.groups[1]} needed to win"><i style="width:${pct(g.groups)}%"></i></div><div class="bar g" title="Secret goal: ${CM[p.cab].goal}"><i style="width:${pct(g.goal)}%"></i></div></div><div class="m">${g.groups[0]}/${g.groups[1]} groups · goal ${g.goal[0]}/${g.goal[1]}</div></div></div>`}).join('');
+  return ps;
+}
+function duel(a,tag='div'){
+  let mid;
+  if(a.phase==='roll')mid=`<div class="verb">${a.type==='c'?'Take over':'Destroy'}</div><div class="dice sm">${d20(PAL[S.pl[a.pi].cab],a.roll,{size:76,key:a.rk})}</div><div class="verdict ${a.ok?'ok':'no'}" style="font-size:21px">${a.ok?(a.type==='c'?'Taken over':'Destroyed'):'Failed'}</div><div class="pct">Needed ${a.t} or less, rolled ${a.roll}${a.def?` · defender spent ${a.def} MB`:''}</div>`;
+  else mid=`<div class="verb">${a.type==='c'?'Attack to take over':'Attack to destroy'}</div>${a.pi!=null?d20(PAL[S.pl[a.pi].cab],'?',{size:52}):arrow}<div class="need">Needs ${a.t} or less</div><div class="pct">${Math.round(prob(a.t)*100)}% chance on the d20</div>`;
+  return `<div class="duel">${mini(a.att,{tag})}<div class="vs">${mid}</div>${mini(a.tgt,{tag})}</div>`;
+}
+const STEPS=['Choose an action','Pick your attacker','Pick a target','Roll the dice'];
+const steps=n=>`<div class="steps">${STEPS.map((t,i)=>`<span class="${i===n?'on':i<n?'done':''}">${t}</span>`).join('')}</div>`;
+function stage(){
+  if(S.win){const w=S.win,me=w.pi===0;return `<h2>${me?'You win!':who(w.pi)+' wins'}</h2><p class="sub">${me?'Your cabal':'<b>'+who(w.pi)+'</b>'} ${w.why} in round ${S.round}.${me?' The world is yours.':' Better luck in the next conspiracy.'}</p><div class="srow"><button class="btn pri" data-act="new">New game</button><button class="btn" data-act="replay">Watch the victory film again</button><span class="note">The board stays as it ended so you can look it over.</span></div>`}
+  if(S.cur!==0||act){
+    const pi=act?act.pi:S.cur,P=S.pl[pi],a=act||{phase:'think'};
+    const head=`<div class="rh" style="${vars(PAL[P.cab])}"><img src="${art('C:'+P.cab,CSPR[P.cab],PAL[P.cab],'rays')}" alt=""><div><div class="kick">Rival turn${a.no?` · action ${a.no} of 2`:''}</div><h2>${CM[P.cab].n}</h2></div><button class="btn" data-act="fast" ${fast?'disabled':''}>${fast?'Speeding up':'Speed up'}</button></div>`;
+    let body;
+    if(a.phase==='think')body=`<p class="sub">Collected <b>${S.lastInc} MB</b> income and is plotting its next move. Watch here and in the Field report.</p>`;
+    else if(a.phase==='money')body=`<p class="sub">Skips attacking this time and raises <b>5 MB</b>. Money can be spent to boost future attacks.</p>`;
+    else body=duel(a)+(a.phase==='aim'&&owner(a.tgt)&&owner(a.tgt).pi===0?'<p class="sub" style="margin-top:12px"><b>That\u2019s your group.</b> You can spend money to defend it.</p>':'');
+    return head+body;
+  }
+  const me=S.pl[0],e=ev();
+  if(S.mode==='att'){const c=S.sel.type==='c';
+    return steps(1)+`<h2>Pick your attacker</h2><p class="sub">Click a glowing group in <b>Your empire</b> below. ${c?'To take over, the attacker needs an <b>open slot</b> to hold the group it captures. Higher power means better odds.':'Any of your groups with power can destroy. Higher power means better odds.'} Your cabal is strong (power 9) but each group can act only once a turn.</p><div class="srow"><button class="btn" data-act="cancel">Back</button></div>`}
+  if(S.mode==='tgt')return steps(2)+`<h2>Pick a target</h2><p class="sub">Click a glowing card in the <b>Open market</b> or a <b>rival empire</b>. The badge on each shows your chance before any money is spent. You'll see the full sums before you roll.</p><div class="duel">${mini(S.sel.att,{tag:'div'})}<div class="vs"><div class="verb">${S.sel.type==='c'?'Take over':'Destroy'}</div>${arrow}</div><div class="ghostc">Your target goes here</div></div><div class="srow"><button class="btn" data-act="cancel">Back</button></div>`;
+  const canC=S.acts&&attackers('c',0).length,canD=S.acts&&attackers('d',0).length;
+  const icon=(spr,P)=>`<img src="${art('icon-'+spr,spr,P,'rays')}" alt="">`;
+  return steps(S.acts?0:3)+`<div class="yh"><h2>Your turn</h2><span class="pill">${S.acts} of 2 actions left</span><span class="pill">${me.mb} MB</span></div>
+  <p class="sub">${S.lastInc!=null?`You collected <b>+${S.lastInc} MB</b> income. `:''}${e?`This round's event: <button class="linkb" data-evcard>${e.h}</button>. ${e.e}`:''}</p>
+  ${S.acts?`<div class="tiles">
+    <button class="tile" style="--tc:#2a7f62" data-act="c" ${canC?'':'disabled'}>${icon('fist',PAL.tide)}<div><b>Take over a group</b><span>${canC?'Capture a group from the market or a rival and add it to your empire.':'None of your groups has an open slot right now.'}</span></div></button>
+    <button class="tile" style="--tc:#c8322a" data-act="d" ${canD?'':'disabled'}>${icon('firework',PAL.lantern)}<div><b>Destroy a group</b><span>Knock a group out of the game. Good for stopping a rival who is close to winning.</span></div></button>
+    <button class="tile" style="--tc:#c9962b" data-act="mb">${icon('coin',PAL.ledger)}<div><b>Raise 5 MB</b><span>Skip attacking. Each MB you spend later adds +1 to an attack roll.</span></div></button>
+  </div>`:(autoEnd&&!S.hold?'<p class="sub"><b>Both actions used.</b> Your turn ends automatically in a moment… <button class="linkb" data-act="hold">Stay on this turn</button></p>':'<p class="sub"><b>Both actions used.</b> End your turn to let the rivals move.</p>')}
+  <div class="srow"><button class="btn pri" data-act="end">${S.acts?'End turn early':'End turn'}</button><label class="auto"><input type="checkbox" data-act="auto" ${autoEnd?'checked':''}> Auto end turn</label><span class="note">Win with ${winN()} groups, or your secret goal: ${CM[me.cab].goal}</span></div>`;
+}
+let autoEnd=true,autoTimer=null;try{const v=localStorage.getItem('hh-auto');if(v!=null)autoEnd=v==='1'}catch(_){}
+function maybeAutoEnd(){
+  if(!live()||S.cur!==0||busy||S.win||S.acts>0||!autoEnd||S.hold||autoTimer||$('#modal').classList.contains('open'))return;
+  autoTimer=setTimeout(()=>{autoTimer=null;if(live()&&S.cur===0&&!busy&&!S.win&&S.acts===0&&autoEnd&&!S.hold&&!$('#modal').classList.contains('open')){S.mode=null;S.sel=null;endTurn()}},1800);
+}
+let feedN=0,feedBlk=null;
+function renderFeed(){
+  const ol=$('#log');if(!S.feed)S.feed=[];
+  if(feedN>S.feed.length||(feedN&&!ol.children.length)){ol.innerHTML='';feedN=0;feedBlk=null}
+  const first=feedN===0,atTop=ol.scrollTop<60;let added=false;
+  for(;feedN<S.feed.length;feedN++){const f=S.feed[feedN];
+    if(f.k==='turn'||!feedBlk){const b=document.createElement('li');b.className='blk'+(first?'':' in');b.innerHTML=`<div class="turn">${f.k==='turn'?f.h:'Earlier'}</div><ol class="items"></ol>`;ol.prepend(b);feedBlk=b.querySelector('.items');if(f.k==='turn')continue}
+    const li=document.createElement('li');li.className=(f.k||'')+(first?'':' in');if(f.c)li.style.setProperty('--c',f.c);li.innerHTML=f.h;feedBlk.prepend(li);added=true}
+  if(first||atTop){ol.scrollTop=0;$('#jump').hidden=true}else if(added)$('#jump').hidden=false;
+}
+let shownEv=null;
+function renderEvent(){
+  const box=$('#evbox');if(S.ev==null){box.innerHTML='';shownEv=null;return}
+  if(shownEv===S.ev+'|'+S.round&&box.children.length)return;
+  const fresh=shownEv!==null;shownEv=S.ev+'|'+S.round;
+  box.innerHTML=`<div class="evlab"><b>Round ${S.round} event card</b><span class="note">Lasts until round ${S.round+1}</span></div><div class="${fresh?'flipin':''}">${evCard(S.ev,true)}</div>`;
+}
+function render(){
+  document.querySelectorAll('#nav [data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
+  const sb=$('#nav [data-snd=sfx]'),mb=$('#nav [data-snd=mus]');sb.textContent='Sound '+(SND.on?'on':'off');mb.textContent='Music '+(SND.music?'on':'off');sb.classList.toggle('lit',SND.on);mb.classList.toggle('lit',SND.music);sb.setAttribute('aria-pressed',SND.on);mb.setAttribute('aria-pressed',SND.music);
+  const st=$('.setup');
+  if(view==='deck'){$('#deck').hidden=false;document.querySelector('main').style.display='none';if(st)st.style.display='none';renderDeck();return}
+  $('#deck').hidden=true;if(st)st.style.display='';
+  if(!S||!S.pl)return renderSetup();
+  document.querySelector('main').style.display='';$('#hud').innerHTML='';
+  const my=S.cur===0&&!busy&&!S.win;
+  $('#tracker').innerHTML=tracker();
+  $('#stage').innerHTML=stage();
+  $('#mkinfo').textContent=`${S.un.length} group${S.un.length===1?'':'s'} nobody controls yet. A new one is dealt each turn (${S.deck.length} left in the deck).`;
+  $('#un').innerHTML=S.un.length?S.un.map(id=>{const el=eligible(id,-1);return mini(id,{click:el,dim:my&&S.mode==='tgt'&&!el,badge:el?oddsBadge(id):''})}).join(''):'<p class="note">The market is empty. Take your rivals\u2019 groups instead.</p>';
+  const gp=goalProg(0);
+  $('#mygoal').innerHTML=`${gp.groups[0]} of ${gp.groups[1]} groups needed to win · Secret goal: ${CM[S.pl[0].cab].goal} (${gp.goal[0]}/${gp.goal[1]})`;
+  $('#mine').innerHTML=orgTree(0);
+  $('#rivalTrees').innerHTML=S.pl.slice(1).map((p,j)=>{const pi=j+1,g=goalProg(pi);
+    return `<div class="rv"><div class="rvh" style="${vars(PAL[p.cab])}"><b>${CM[p.cab].n}</b><span>${p.mb} MB</span><span>${g.groups[0]}/${g.groups[1]} groups</span><span>Goal: ${CM[p.cab].goal} (${g.goal[0]}/${g.goal[1]})</span></div>${orgTree(pi)}</div>`}).join('');
+  const zl=(id,on,label)=>{const z=$(id);z.classList.toggle('picking',!!on);z.dataset.label=label};
+  zl('#empire',my&&S.mode==='att','Pick your attacker here');zl('#market',my&&S.mode==='tgt','Pick a target here');zl('#rivals',my&&S.mode==='tgt','Or pick a target here');
+  renderFeed();renderEvent();animateDice();maybeAutoEnd();
+  if(S.win&&!S.winShown&&!$('#modal').classList.contains('open')){S.winShown=true;log(`<b>${who(S.win.pi)} ${S.win.pi===0?'win':'wins'}</b>: ${S.win.why} in round ${S.round}.`,'win',S.pl[S.win.pi].cab);renderFeed();save();playWin(S.win.pi)}
+  save();
+}
+function inspect(id){
+  const o=owner(id),c=isCab(id);
+  const where=c?(o&&o.pi===0?'Your cabal, the head of your empire. It can attack with power 9 but can never be attacked.':'A rival cabal. Cabals can\u2019t be attacked.'):o?(o.pi===0?'Part of your empire.':`Controlled by ${CM[S.pl[o.pi].cab].n}. You can attack it.`):'In the open market. Anyone can try to take it over.';
+  openM(`<div class="insp">${card(id,{tag:'div'})}<div><h2>${nm(id)}</h2><p>${where}</p>${c?'':`<ul class="legend"><li><b>P</b> Power: attack strength. The second number is what it can lend when helping another group attack.</li><li><b>R</b> Resistance: what an attacker must overcome to take it over.</li><li><b>$</b> Income it pays its owner every turn.</li><li><b>Slots</b>: how many groups it can control under it.</li><li>Coloured tags are alignments. Matching ones make take-overs easier; opposed ones make them harder.</li></ul>`}<div class="acts"><button class="btn pri" data-m="x">Close</button></div></div></div>`);
+  box.querySelector('[data-m=x]').onclick=closeM;
+}
+function showEvent(){if(S.ev==null)return;openM(`${evCard(S.ev,true)}<p>An event card is drawn at the start of every round and changes the rules until the next one.</p><div class="acts"><button class="btn pri" data-m="x">Close</button></div>`);box.querySelector('[data-m=x]').onclick=closeM}
+function openTour(i=0){
+  const n=live()?winN():10,gl=live()?CM[S.pl[0].cab].goal:'shown on your cabal card';
+  const ex={phase:'aim',type:'c',att:'bots',tgt:'doom',t:7};
+  const T=[
+    ['Welcome to Hidden Hand',`<p>You lead a secret cabal. So do your rivals. Everyone is racing to pull the strings of the world.</p><p><b>You win</b> by controlling <b>${n} groups</b>, or by meeting your cabal's <b>secret goal</b>: ${gl}</p><p>The bars along the top of the table show how close each player is.</p>`],
+    ['Your turn, step by step',`<ol><li><b>Income arrives</b> from every group you control.</li><li>Once a round, a new <b>event card</b> changes the rules: a moment from history, a December 2026 headline, or a conspiracy rumour.</li><li>You get <b>two actions</b>: take over a group, destroy a group, or raise 5 MB.</li><li><b>End your turn</b> and watch the rivals move, one step at a time.</li></ol><p>The panel in the middle of the table always tells you what to do next.</p>`],
+    ['How an attack works',`<p>Pick one of your groups to attack, then a target. Your number is the attacker's <b>power</b> minus the target's <b>resistance</b>, plus bonuses. Add a base of 6 and roll the <b>20-sided die</b>, painted in your cabal's colours: <b>that number or less wins</b>. A natural 20 always fails; a natural 1 always succeeds.</p><div class="duel">${mini('bots',{tag:'div',deck:true})}<div class="vs"><div class="verb">6 base + power 4 − resistance 1 + 4 (both Weird)</div>${d20(PAL[live()?S.pl[0].cab:'cloud'],13,{size:56})}<div class="need">Needs 13 or less</div><div class="pct">65% chance</div></div>${mini('doom',{tag:'div',deck:true})}</div><p>Spend money to add +1 per MB. Shared alignments help, opposed ones hurt, and groups close to a rival's cabal are harder to reach.</p>`],
+    ['Reading the table',`<ul><li><b>Top row:</b> every player's money and progress, plus this round's event card.</li><li><b>Middle panel:</b> your guided moves, and a replay of each rival attack with its dice.</li><li><b>Field report:</b> everything that happens, live, as it happens.</li><li><b>Open market</b>, <b>Your empire</b> and <b>Rival empires</b>: the cards in play. The lines show who controls whom.</li></ul><p>Click any card to read it in full.</p>`]
+  ];
+  const [h,b]=T[i];
+  openM(`<div class="tour"><div class="dots">${T.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div><h2>${h}</h2>${b}<div class="acts">${i?'<button class="btn" data-m="back">Back</button>':'<button class="btn" data-m="skip">Skip</button>'}<button class="btn pri" data-m="next">${i===T.length-1?'Start playing':'Next'}</button></div></div>`);
+  const done=()=>{closeM();if(live()){S.tour=true;save()}};
+  box.querySelector('[data-m=next]').onclick=()=>{sfx('flip');i===T.length-1?done():openTour(i+1)};
+  const bk=box.querySelector('[data-m=back]');if(bk)bk.onclick=()=>openTour(i-1);
+  const sk=box.querySelector('[data-m=skip]');if(sk)sk.onclick=done;
+}
+
+function renderSetup(){
+  document.querySelector('main').style.display='none';
+  let sel=window._cab||'cloud',n=window._n||2;
+  let el=$('.setup');if(!el){el=document.createElement('div');el.className='setup';document.body.insertBefore(el,document.querySelector('main'))}
+  $('#hud').innerHTML='';
+  el.innerHTML=`<h2>Choose your cabal</h2><p class="lead">Every cabal wants the world. Each one has a special power and a secret goal. Take over groups, string them together into a power structure, and get there before your rivals do. Every round a new card changes the rules: a turning point from history, a headline from this month, or a rumour from the fringe. Wizards, angels, demons, ghosts and aliens are all open to bribes.</p>
+  <div class="row">${CABALS.map(c=>`<div class="pickw ${c.id===sel?'on':''}" data-pick="${c.id}" role="button" tabindex="0" aria-pressed="${c.id===sel}">${card('C:'+c.id,{tag:'div'})}</div>`).join('')}</div>
+  <h3 style="font-size:20px;margin-top:10px">Rival cabals</h3>
+  <div class="row">${[1,2,3].map(k=>`<button class="btn ${k===n?'on':''}" data-n="${k}">${k} rival${k>1?'s':''}</button>`).join('')}</div>
+  <button class="btn pri" data-act="start" style="font-size:17px;padding:10px 26px">Deal the cards</button>
+  <p class="note" style="margin-top:14px">Want to see every card first? Open <b>The deck</b> at the top. An original game inspired by classic secret-society card games. All groups and cabals are fictional. History cards describe real events, news cards are satirical takes on December 2026 headlines, and rumour cards are conspiracy theories.</p>`;
+}
+
+function newGame(cab,n){
+  const others=shuffle(CABALS.map(c=>c.id).filter(c=>c!==cab)).slice(0,n);
+  S={pl:[cab,...others].map((c,i)=>({cab:c,mb:10,root:mk('C:'+c),ai:i>0,kills:0})),cur:0,round:0,acts:2,acted:[],deck:shuffle(GROUPS.map(g=>g.id)),un:[],dead:[],evDeck:[],ev:null,feed:[],win:null,mode:null,sel:null,tour:false};
+  feedN=0;feedBlk=null;shownEv=null;$('#log').innerHTML='';
+  S.un=S.deck.splice(-4);
+  log(`<b>The cards are dealt.</b> You are ${CM[cab].n}, against ${others.map(c=>CM[c].n).join(', ')}.`,'turn');
+  const s=$('.setup');if(s)s.remove();
+  startTurn();
+  if(!S.tour)openTour(0);
+}
+
+/* ---------- modals ---------- */
+const modal=$('#modal'),box=$('#box');
+function openM(h){box.innerHTML=h;modal.classList.add('open');const f=box.querySelector('button,input');f&&f.focus()}
+function closeM(){modal.classList.remove('open');box.innerHTML=''}
+const FACES={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+const D20C={},ROLLED=new Set();
+function d20img(P){
+  const key=P.a+P.k+P.b;if(D20C[key])return D20C[key];
+  const N=26,cv=document.createElement('canvas');cv.width=N;cv.height=N;const g=cv.getContext('2d');
+  const hex=[[13,1],[24,7],[24,19],[13,25],[2,19],[2,7]],tri=[[13,6],[5,18],[21,18]];
+  const inP=(x,y,pl)=>{let c=false;for(let i=0,j=pl.length-1;i<pl.length;j=i++){const [xi,yi]=pl[i],[xj,yj]=pl[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c};
+  const F2=(c,x,y)=>{g.fillStyle=c;g.fillRect(x,y,1,1)};
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const cx=x+.5,cy=y+.5;if(!inP(cx,cy,hex))continue;let c;
+    if(inP(cx,cy,tri))c=mix(P.b,'#ffffff',.25);else if(cy<12)c=cx<13?mix(P.a,P.b,.35):P.a;else if(cy>18)c=mix(P.a,P.k,.5);else c=cx<13?mix(P.a,P.b,.15):mix(P.a,P.k,.3);
+    F2(c,x,y)}
+  const line=(a,b)=>{let [x0,y0]=a,[x1,y1]=b;const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));for(let i=0;i<=n;i++)F2(P.k,Math.round(x0+(x1-x0)*i/n-.01),Math.round(y0+(y1-y0)*i/n-.01))};
+  hex.forEach((v,i)=>line(v,hex[(i+1)%6]));tri.forEach((v,i)=>line(v,tri[(i+1)%3]));
+  line(tri[0],hex[0]);line(tri[1],hex[4]);line(tri[2],hex[2]);line(tri[1],hex[3]);line(tri[2],hex[3]);line(tri[0],hex[5]);line(tri[0],hex[1]);
+  F2('#ffffff',9,6);F2('#ffffff',8,7);
+  return D20C[key]=cv.toDataURL();
+}
+function d20(P,val,{size=64,key=''}={}){return `<div class="d20" style="--s:${size}px;--k:${P.k}" ${key?`data-k="${key}" data-v="${val}"`:''}><img src="${d20img(P)}" alt=""><span>${key&&!ROLLED.has(key)?'?':val}</span></div>`}
+function animateDice(){
+  document.querySelectorAll('.d20[data-k]').forEach(el=>{const k=el.dataset.k,v=el.dataset.v,sp=el.querySelector('span');
+    if(ROLLED.has(k)){sp.textContent=v;return}ROLLED.add(k);el.classList.add('spin');let n=0;
+    const iv=setInterval(()=>{n++;sp.textContent=1+Math.floor(Math.random()*20);if(n>=12){clearInterval(iv);sp.textContent=v;el.classList.remove('spin');el.classList.add('land')}},55)});
+}
+const die=v=>`<div class="die roll">${Array.from({length:9},(_,i)=>FACES[v].includes(i+1)?'<i></i>':'<span></span>').join('')}</div>`;
+const table=c=>`<table>${c.L.map(([l,v])=>`<tr><td>${l}</td><td>${v>0?'+':''}${v}</td></tr>`).join('')}<tr class="tot"><td>Roll this or lower</td><td>${c.t}</td></tr></table>`;
+
+function openAttack(){
+  const {type,att,tgt}=S.sel,me=S.pl[0],o=owner(tgt);
+  const aids=all(0).filter(g=>g!==att&&!S.acted.includes(g)&&trans(g)>0);
+  let aid=[],spend=0;
+  const draw=()=>{
+    const c=calc(type,0,att,tgt,aid,spend,0);
+    box.querySelector('#calc').innerHTML=table(c)+`<div class="odds"><big>${Math.round(prob(c.t)*100)}%</big><span>chance before the defender spends anything${o?`. ${CM[S.pl[o.pi].cab].n} has ${S.pl[o.pi].mb} MB to defend with.`:'.'}</span></div>`;
+    box.querySelector('#sv').textContent=spend;
+  };
+  openM(`${steps(3)}<h2>${type==='c'?'Take over':'Destroy'} ${nm(tgt)}?</h2><div class="duel" style="margin:10px 0">${mini(att,{tag:'div'})}<div class="vs"><div class="verb" style="color:#9a6b12">${type==='c'?'Take over':'Destroy'}</div>${arrow}</div>${mini(tgt,{tag:'div'})}</div><p>Add help from your other groups or spend money to improve your odds, then roll.</p>
+  ${aids.length?`<p style="font-weight:700;margin-top:12px">Aid from your other groups</p>${aids.map(a=>`<label><input type="checkbox" data-aid="${a}"> ${nm(a)} (+${trans(a)}, it can't act again this turn)</label>`).join('')}`:''}
+  <label style="flex-direction:column;align-items:stretch">Spend MB: <b id="sv">0</b> of ${me.mb}${S.pl[0].cab==='ledger'?' (each one counts double)':''}<input type="range" id="sp" min="0" max="${me.mb}" value="0"></label>
+  <div id="calc"></div><div class="acts"><button class="btn" data-m="x">Back off</button><button class="btn pri" data-m="roll">Roll the dice</button></div>`);
+  draw();
+  box.querySelector('#sp').oninput=e=>{spend=+e.target.value;tickS();draw()};
+  box.querySelectorAll('[data-aid]').forEach(cb=>cb.onchange=()=>{sfx('select');aid=[...box.querySelectorAll('[data-aid]:checked')].map(x=>x.dataset.aid);draw()});
+  box.querySelector('[data-m=x]').onclick=()=>{closeM();S.mode=null;S.sel=null;render()};
+  box.querySelector('[data-m=roll]').onclick=()=>{
+    const def=o?aiDef(o.pi,type,att,tgt,0,aid,spend):0;
+    log(aimText(0,type,att,tgt,aid,spend,calc(type,0,att,tgt,aid,spend,0).t,o),'aim',me.cab);
+    if(def)log(`<b>${CM[S.pl[o.pi].cab].n}</b> spends ${def} MB defending ${nm(tgt)}.`,'def',S.pl[o.pi].cab);
+    const r=resolve(type,0,att,tgt,aid,spend,def);
+    S.mode=null;S.sel=null;checkWin();
+    openM(`<h2>${nm(tgt)}</h2>${def?`<p>${CM[S.pl[o.pi].cab].n} spent <b>${def} MB</b> defending.</p>`:''}<p>You needed <b>${r.t}</b> or lower on the d20.</p><div class="dice">${d20(PAL[me.cab],r.roll,{size:110,key:r.rk})}</div><div class="verdict ${r.ok?'ok':'no'}">${r.ok?(r.roll===1&&r.t<1?'Natural 1! ':'')+(type==='c'?'It’s yours.':'Destroyed.'):(r.roll===20?'Natural 20: automatic failure':'The plot fails.')}</div><div class="acts"><button class="btn pri" data-m="ok">Continue</button></div>`);
+    box.querySelector('[data-m=ok]').onclick=()=>{closeM();render()};
+    animateDice();render();
+  };
+}
+function askDefend(pi,m){
+  return new Promise(res=>{
+    const me=S.pl[0];let def=0;
+    const draw=()=>{const c=calc(m.type,pi,m.att,m.tgt,m.aid,m.spend,def);box.querySelector('#calc').innerHTML=table(c)+`<div class="odds"><big>${Math.round(prob(c.t)*100)}%</big><span>chance they succeed</span></div>`;box.querySelector('#dv').textContent=def};
+    openM(`<div class="duel" style="margin-bottom:10px">${mini(m.att,{tag:'div'})}<div class="vs"><div class="verb" style="color:#9a6b12">${m.type==='c'?'Take over':'Destroy'}</div>${arrow}</div>${mini(m.tgt,{tag:'div'})}</div><h2>You're under attack</h2><p><b>${CM[S.pl[pi].cab].n}</b> sends ${nm(m.att)} to ${m.type==='c'?'take over':'destroy'} your <b>${nm(m.tgt)}</b>.</p>
+    <label style="flex-direction:column;align-items:stretch">Spend MB to defend: <b id="dv">0</b> of ${me.mb}<input type="range" id="dp" min="0" max="${me.mb}" value="0"></label><div id="calc"></div><div class="acts"><button class="btn pri" data-m="go">Let them roll</button></div>`);
+    draw();sfx('alarm');
+    box.querySelector('#dp').oninput=e=>{def=+e.target.value;tickS();draw()};
+    box.querySelector('[data-m=go]').onclick=()=>{closeM();if(def)log(`<b>You</b> spend ${def} MB defending ${nm(m.tgt)}.`,'def',me.cab);res(def)};
+  });
+}
+function showWin(){
+  const w=S.win,me=w.pi===0;S.winShown=true;if(!me)sfx('lose',.2);
+  openM(`<h2>${me?'The world is yours':'Outplayed'}</h2><p>${me?'Your cabal':'<b>'+CM[S.pl[w.pi].cab].n+'</b>'} ${w.why} in round ${S.round}.</p><div class="acts"><button class="btn" data-m="view">Look at the board</button><button class="btn pri" data-m="new">New game</button></div>`);
+  box.querySelector('[data-m=view]').onclick=closeM;
+  box.querySelector('[data-m=new]').onclick=()=>{closeM();S=null;feedN=0;feedBlk=null;shownEv=null;$('#log').innerHTML='';render()};
+}
+
+/* ---------- victory films ---------- */
+const W9=160,H9=90,hr=(i,s=0)=>{const v=Math.sin(i*127.1+s*311.7+1.7)*43758.5453;return v-Math.floor(v)};
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=v=>{v=cl(v);return v*v*(3-2*v)};
+let G=null;const F=(c,x,y,w=1,h=1)=>{G.fillStyle=c;G.fillRect(Math.round(x),Math.round(y),w,h)};
+const SKY={};
+function sky(key,top,bot){if(!SKY[key]){const c=document.createElement('canvas');c.width=W9;c.height=H9;const g=c.getContext('2d');for(let y=0;y<H9;y++)for(let x=0;x<W9;x++){g.fillStyle=(y/H9)*16>BAYER[(y&3)*4+(x&3)]?bot:top;g.fillRect(x,y,1,1)}SKY[key]=c}G.drawImage(SKY[key],0,0)}
+function stars(n,t,col,seed=0,maxY=60){for(let i=0;i<n;i++)if(Math.sin(t*2+i*1.7)>-.4)F(col,hr(i,seed)*W9,hr(i,seed+1)*maxY)}
+function sprite(name,cx,cy,s,P,sx=1){const sp=SPR[name],m={k:P.k,a:P.a,b:P.b,c:P.c,w:'#fbf7ec'},h=sp.length;sp.forEach((row,j)=>[...row].forEach((ch,i)=>{if(m[ch])F(m[ch],cx+(i-6)*s*sx,cy+(j-h/2)*s,Math.max(1,Math.ceil(s*Math.abs(sx))),s)}))}
+function disc(cx,cy,r,c){for(let y=-r;y<=r;y++){const w=Math.floor(Math.sqrt(r*r-y*y));F(c,cx-w,cy+y,w*2+1,1)}}
+function glow(cx,cy,r,c,st=.6){cx=Math.round(cx);cy=Math.round(cy);for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){const d=Math.hypot(x,y)/r;if(d<1&&(1-d)*st*16>BAYER[((cy+y)&3)*4+((cx+x)&3)])F(c,cx+x,cy+y)}}
+function burst(cx,cy,t0,t,cols,n=36,sp=30,seed=0){const d=t-t0;if(d<0||d>2.2)return;for(let i=0;i<n;i++){const a=i/n*6.283+hr(i,seed)*.3,v=sp*(.6+hr(i,seed+1)*.6),x=cx+Math.cos(a)*v*d,y=cy+Math.sin(a)*v*d+12*d*d;if(d<1.5||hr(i,seed+2)<.5)F(cols[i%cols.length],x,y,d<.3?2:1,d<.3?2:1)}}
+const SCENES={
+ledger(t,P){
+  sky('ledger',P.k,P.bg);stars(40,t,P.b,1);
+  if(t>13)for(let k=0;k<16;k++){const a=k*Math.PI/8+t*.25;for(let r=16;r<95;r+=2)if(((r>>1)+k)%2)F(mix(P.a,P.bg,.55),80+Math.cos(a)*r,46+Math.sin(a)*r*.8)}
+  for(let i=0;i<16;i++){const bw=7+hr(i)*6|0,bh=16+hr(i,1)*30|0,bx=i*10;F(P.k,bx,H9-bh,bw,bh);for(let wy=H9-bh+3;wy<H9-3;wy+=4)for(let wx=bx+1;wx<bx+bw-1;wx+=3)if(hr(i*31+wy*3+wx)<cl(t/12)*.8)F(P.b,wx,wy)}
+  const ph=Math.min(26,t*1.3);
+  for(let x=0;x<W9;x++){const h=Math.max(0,ph*(1-((x-80)/85)**2)+Math.sin(x*1.3)*1.2);F(P.a,x,H9-h,1,h);F(P.b,x,H9-h,1,1);if(hr(x,Math.floor(t*4))>.93)F('#ffffff',x,H9-h+2)}
+  for(let i=0;i<(t<22?70:25);i++){const v=22+hr(i)*30,x=hr(i,2)*W9,y=((t*v+hr(i,3)*300)%(H9+40))-20;if(y<H9-ph-2){const sx=Math.abs(Math.cos(t*4+i));F(P.k,x-1,y-1,Math.max(1,4*sx),4);F(P.b,x,y,Math.max(1,2*sx),2)}}
+  if(t>9){const y=H9-ph-14-ease((t-9)/5)*24;glow(80,y,26,P.b,.5);sprite('coin',80,y,3,P,Math.cos(t*2.2));if(t>14)for(let i=0;i<8;i++){const a=t*2+i;F('#ffffff',80+Math.cos(a)*24,y+Math.sin(a*1.3)*18)}}
+},
+cloud(t,P){
+  sky('cloud','#02070c',P.bg);
+  for(let i=0;i<27;i++){const x=i*6+2,v=18+hr(i)*30,hd=((t*v+hr(i,1)*200)%(H9+30));for(let k=0;k<9;k++)F(k?mix(P.a,P.bg,k/9):'#e8fbff',x,hd-k*2,1,2)}
+  const flash=t>7&&(t%2.1)<.14;
+  for(let i=0;i<18;i++){const bw=6+hr(i,5)*5|0,bh=12+hr(i,6)*22|0,bx=i*9;F(flash?P.a:P.k,bx,H9-bh,bw,bh);for(let wy=H9-bh+3;wy<H9-2;wy+=3)for(let wx=bx+1;wx<bx+bw-1;wx+=2)if(hr(wx*3+wy*7)<cl((t-6)/10))F(P.c,wx,wy)}
+  const g=ease(t/12);
+  for(let c=0;c<7;c++){const cx=80+(hr(c,9)-.5)*220*(1-g)+(c-3)*12*g,cy=18+hr(c,8)*8,r=8+(hr(c,7)*6|0);disc(cx,cy+2,r,P.a);disc(cx,cy,r,P.b)}
+  if(t>15){glow(80,22,22,P.c,.45*ease((t-15)/3));if(t>16)sprite('eye',80,22,3,P)}
+  if(flash){let x=30+hr(Math.floor(t/2.1))*100,y=26;while(y<H9){const nx=x+(hr(y+Math.floor(t*10))-.5)*12;for(let k=0;k<5;k++){F(P.c,x+(nx-x)*k/5-1,y+k,3,1);F('#ffffff',x+(nx-x)*k/5,y+k)}x=nx;y+=5}G.fillStyle='#ffffff26';G.fillRect(0,0,W9,H9)}
+  if(t>10)for(let i=0;i<40;i++){const x=(hr(i,3)*W9+t*4)%W9,y=(t*50+hr(i,4)*200)%H9;F(P.c,x,y,1,2)}
+},
+velvet(t,P){
+  sky('velvet',P.k,mix(P.bg,P.a,.3));
+  for(let y=0;y<62;y+=6)for(let x=(y/6%2)*6;x<W9;x+=12)F(mix(P.k,P.a,.25),x,y,6,6);
+  F(mix(P.bg,'#5a3a1a',.5),0,62,W9,28);for(let y=64;y<H9;y+=5)F(mix(P.bg,'#000000',.3),0,y,W9,1);
+  if(t>4)for(const sd of [0,1]){const sx=sd?150:10,tx=80+Math.sin(t*.9+sd*2)*30,c=mix(P.b,'#ffffff',.4);for(let y=0;y<76;y++){const cx=sx+(tx-sx)*y/76,w=1+y*.17;for(let x=Math.floor(cx-w);x<cx+w;x++)if((x+y)%2===0)F(c,x,y)}}
+  F(P.a,66,34,28,30);F(P.c,66,34,28,2);F(P.k,70,44,20,14);F(P.c,64,56,32,4);F(P.a,62,60,36,4);
+  const cy=-20+ease((t-6)/7)*48+(t>13?Math.sin(t*2)*1.5:0);
+  if(t>6){if(t>13)glow(80,cy,22,P.c,.55);sprite('crown',80,cy,3,P)}
+  if(t>13)for(let i=0;i<60;i++){const v=12+hr(i)*14,x=hr(i,1)*W9+Math.sin(t+i)*6,y=((t-13)*v-hr(i,2)*60)%H9;if(y>0)F([P.b,P.c,'#ffffff'][i%3],x,y,2,1)}
+  const o=ease(t/5),cw=80-o*66;for(const sd of [0,1]){const x0=sd?W9-cw:0;F(P.a,x0,0,cw,H9);for(let x=x0;x<x0+cw;x+=5)F(mix(P.a,P.k,.45),x,0,1,H9);F(P.c,x0,H9-3,cw,3)}
+  F(P.a,0,0,W9,7);F(P.c,0,7,W9,1);
+},
+static(t,P){
+  F('#08080a',0,0,W9,H9);
+  for(let r=0;r<4;r++)for(let c=0;c<6;c++){const i=r*6+c,x=5+c*26,y=4+r*21,on=t>2+((i*7)%24)*.45;F(P.a,x,y,24,19);F(P.k,x+2,y+2,20,13);F(P.k,x+9,y+16,6,2);
+    if(!on){for(let yy=0;yy<13;yy++)for(let xx=0;xx<20;xx++){const v=Math.random();if(v>.45)F(v>.85?'#ffffff':P.b,x+2+xx,y+2+yy)}}
+    else{F(mix(P.k,P.c,.25),x+2,y+2,20,13);sprite('eye',x+12,y+8,1,P)}}
+  if(t>16){G.globalAlpha=ease((t-16)/4);F('#000000',0,0,W9,H9);glow(80,45,42,P.c,.45);sprite('eye',80,45,6,P);G.globalAlpha=1}
+  if(t>20)for(let i=0;i<30;i++){const a=t+i*.4;F(P.c,80+Math.cos(a*1.3)*(30+i),45+Math.sin(a)*(16+i*.5))}
+  for(let y=0;y<H9;y+=2)F('#00000030',0,y,W9,1);
+},
+lantern(t,P){
+  const red=cl(t/15);for(let b=0;b<15;b++)F(mix(mix('#070302',P.a,red*b/20),P.k,.15),0,b*6,W9,6);
+  stars(30,t,P.c,4,40);
+  for(let x=0;x<W9;x++){const h=12+Math.sin(x/9)*4+Math.sin(x/4)*2;F('#0a0503',x,H9-h,1,h)}
+  if(t>14)for(let x=0;x<W9;x+=2){const h=3+Math.abs(Math.sin(x*.7+t*9))*5*cl((t-14)/4);F(P.a,x,H9-16-h,2,h);F(P.c,x,H9-16-h,2,1)}
+  F(P.k,79,50,2,30);glow(80,44,18+(Math.sin(t*6)*2|0),P.c,.6);sprite('lantern',80,44,2,P);
+  for(let i=0;i<30;i++){const v=10+hr(i)*12,y=50-((t*v+hr(i,1)*80)%60),x=80+Math.sin(t+i)*(50-y)*.4+(hr(i,2)-.5)*20;F(i%2?P.c:P.b,x,y)}
+  for(let k=0;k<14;k++){const t0=6+k*1.6,cx=20+hr(k,3)*120,cy=12+hr(k,4)*30;if(t>t0-1&&t<t0)F('#ffffff',cx,cy+(t0-t)*50,1,2);burst(cx,cy,t0,t,[P.b,P.c,'#ffffff',P.a],40,32,k)}
+},
+tide(t,P){
+  sky('tide',P.k,mix(P.bg,P.c,.35));stars(40,t,P.b,2,40);
+  if(t>18){const sy=58-ease((t-18)/8)*26;glow(80,sy,26,P.c,.5);disc(80,sy,9,P.c)}
+  const base=58-Math.min(10,t*.5);
+  for(let l=0;l<3;l++){const col=mix(P.a,P.k,l*.25);for(let x=0;x<W9;x++){const y=base+l*7+Math.sin(x/9+t*(1+l*.5)+l)*2+Math.sin(x/4-t*2)*.8;F(col,x,y,1,H9-y);if((x+l*3)%4===0)F(P.b,x,y)}}
+  if(t<20)sprite('ship',-20+t*9,base-5+Math.sin(t*2)*1.5,2,P);
+  if(t>12&&t<21){const p=ease((t-12)/6),wx=W9+20-p*120;for(let x=0;x<W9;x++){const d=x-wx;if(d>-40&&d<30){const h=Math.max(0,(1-Math.abs(d+5)/35))*44*Math.min(1,p*1.5),top=base-h;F(P.a,x,top,1,h+2);F(P.b,x,top,1,2);if(d<-25&&d>-34)F('#ffffff',x,top+Math.sin(x)*2,1,3)}}}
+  burst(70,base-20,19,t,['#ffffff',P.b,P.c],60,40,7);burst(100,base-15,19.3,t,['#ffffff',P.b],50,35,8);
+  if(t>21)for(let i=0;i<5;i++){const x=(i*37+t*10)%W9,y=20+i*5+Math.sin(t*3+i)*2;F(P.k,x,y);F(P.k,x-1,y-1);F(P.k,x+1,y-1)}
+},
+tartaria(t,P){
+  sky('tartaria',P.k,P.bg);stars(50,t,P.b,3,50);
+  for(let x=0;x<W9;x++){const y=14+Math.sin(x/13+t*.6)*6+Math.sin(x/5+t)*2;for(let k=0;k<12;k++)if((x+k)%2===0)F(k<4?P.b:mix(P.a,P.k,k/14),x,y+k)}
+  [[38,2,.8],[122,2,1.6],[80,4,0]].forEach(([cx,sc,dl])=>{const r=ease((t-dl)/12),y=H9-6-r*(sc===4?36:22);if(t>17)for(let yy=0;yy<y-10;yy+=2)if((yy+Math.floor(t*10))%4<2)F(mix(P.c,P.bg,.3),cx,yy);sprite('starfort',cx,y,sc,P)});
+  if(t>14){const pts=[];for(let k=0;k<16;k++){const r=k%2?18:34,a=k*Math.PI/8-Math.PI/2;pts.push([80+Math.cos(a)*r*1.5,50+Math.sin(a)*r*.55])}const pr=ease((t-14)/5)*16;for(let k=0;k<pr;k++){const [x1,y1]=pts[k],[x2,y2]=pts[(k+1)%16];for(let q=0;q<=1;q+=.04)F(P.c,x1+(x2-x1)*q,y1+(y2-y1)*q)}}
+  const mud=H9-26+Math.max(0,(t-12)*1.6),mc=mix('#4a3520',P.bg,.3);F(mc,0,mud,W9,H9-mud);for(let x=0;x<W9;x++)F(mix(mc,'#ffffff',.15),x,mud+Math.sin(x/5+t));
+  for(let i=0;i<8;i++){const x=hr(i,5)*W9,ph=(t*1.5+hr(i,6)*3)%3;if(ph<1&&mud<H9-3)disc(x,mud+4,Math.ceil(ph*2),mix(mc,'#000000',.3))}
+  if(t>18)for(let i=0;i<14;i++){const a=t*1.5+i;F('#ffffff',80+Math.cos(a)*44*hr(i),40+Math.sin(a)*22*hr(i,1))}
+}};
+const TAG={ledger:'Every coin on Earth now bears their mark.',cloud:'The cloud has an eye, and it is open.',velvet:'Long live the Velvet Ministry.',static:'All channels. One signal.',lantern:'The world burns bright, by their light.',tide:'The tide rose, and the world went under.',tartaria:'The lost empire returns.'};
+let winRaf=0;
+function playWin(pi,replay){
+  const cab=S.pl[pi].cab,P=PAL[cab],fx=$('#winfx'),cv=$('#wcv'),wt=fx.querySelector('.wt');G=cv.getContext('2d');
+  fx.style.setProperty('--wa',P.a);fx.style.setProperty('--wb',P.b);fx.style.setProperty('--wk',P.k);
+  $('#wk').textContent=pi===0?'Victory · round '+S.round:'Round '+S.round+' · the game is lost';
+  $('#wh').textContent=CM[cab].n+(pi===0?' (you) rule the world':' rules the world');
+  $('#wp').textContent=TAG[cab]+' '+(pi===0?'You ':CM[cab].n+' ')+S.win.why+'.';
+  fx.hidden=false;wt.className='wt';cancelAnimationFrame(winRaf);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,DUR=30,cues=[[0,'fanfare'],[9,'win'],[19,'boom'],[24,'fanfare']];let ci=0;
+  const t0=performance.now();
+  const end=()=>{cancelAnimationFrame(winRaf);fx.hidden=true;$('#wskip').onclick=null;if(!replay)showWin()};
+  $('#wskip').textContent='Skip';$('#wskip').onclick=end;$('#wskip').focus();
+  const frame=now=>{let t=reduce?24:(now-t0)/1000;
+    while(!reduce&&ci<cues.length&&t>=cues[ci][0]){sfx(cues[ci][1]);ci++}
+    try{SCENES[cab](t,P)}catch(_){}
+    $('#wbi').style.width=Math.min(100,t/DUR*100)+'%';
+    if(t>1.5)wt.classList.add('s1');if(t>20)wt.classList.add('s2');
+    if(t>=DUR||reduce){$('#wskip').textContent='Continue';if(reduce)sfx('fanfare');return}
+    winRaf=requestAnimationFrame(frame)};
+  winRaf=requestAnimationFrame(frame);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('pointerdown',()=>{ac();if(SND.music&&!mTimer)setMusic(true)},{capture:true});
+document.addEventListener('click',e=>{
+  ac();
+  const sb=e.target.closest('[data-snd]');if(sb){if(sb.dataset.snd==='sfx'){SND.on=!SND.on;sndSave();sfx('select')}else setMusic(!SND.music);return render()}
+  if(e.target.closest('[data-df],[data-dp]'))sfx('shuffle');
+  else if(e.target.closest('[data-pick]'))sfx('flip');
+  else if(e.target.closest('.card.ok,.mc.ok'))sfx('select');
+  else if(e.target.closest('.mc,[data-evcard]'))sfx('flip');
+  else if(e.target.closest('[data-act=mb]'))sfx('coin');
+  else if(e.target.closest('[data-act=start]'))sfx('shuffle');
+  else if(e.target.closest('button:not([data-act=end]):not([data-m=roll])'))sfx('click');
+  const vw=e.target.closest('[data-view]');if(vw){view=vw.dataset.view;scrollTo(0,0);return render()}
+  const df=e.target.closest('[data-df]');if(df){deckF=df.dataset.df;return render()}
+  const dp=e.target.closest('[data-dp]');if(dp){deckP=dp.dataset.dp;return render()}
+  const p=e.target.closest('[data-pick]');if(p){window._cab=p.dataset.pick;return renderSetup()}
+  const nb=e.target.closest('[data-n]');if(nb){window._n=+nb.dataset.n;return renderSetup()}
+  if(e.target.closest('#modal'))return;
+  if(e.target.closest('[data-evcard]'))return showEvent();
+  const a=e.target.closest('[data-act]');
+  const zone=id=>requestAnimationFrame(()=>{const z=$(id),r=z.getBoundingClientRect();if(r.top>innerHeight-120||r.bottom<80)z.scrollIntoView({behavior:'smooth',block:'start'})});
+  if(a){const k=a.dataset.act;
+    if(k==='tour')return openTour(0);
+    if(k==='start')return newGame(window._cab||'cloud',window._n||2);
+    if(k==='new'){S=null;feedN=0;feedBlk=null;shownEv=null;$('#log').innerHTML='';return render()}
+    if(k==='fast'){fast=true;return render()}
+    if(k==='auto'){autoEnd=a.checked;try{localStorage.setItem('hh-auto',autoEnd?'1':'0')}catch(_){}return render()}
+    if(k==='hold'){S.hold=true;clearTimeout(autoTimer);autoTimer=null;return render()}
+    if(k==='replay'){return playWin(S.win.pi,true)}
+    if(!live())return;
+    if(k==='c'||k==='d'){S.mode='att';S.sel={type:k};render();return zone('#empire')}
+    if(k==='cancel'){S.mode=null;S.sel=null;render();return $('#stage').scrollIntoView({behavior:'smooth',block:'nearest'})}
+    if(k==='mb'){S.pl[0].mb+=5;S.acts--;log(`<b>You</b> raise <b>5 MB</b> (now ${S.pl[0].mb} MB).`,'money',S.pl[0].cab);S.mode=null;checkWin();return render()}
+    if(k==='end'){clearTimeout(autoTimer);autoTimer=null;S.mode=null;S.sel=null;return endTurn()}
+  }
+  const g=e.target.closest('.mc[data-g]');
+  if(g&&live()){const id=g.dataset.g;
+    if(g.classList.contains('ok')){
+      if(S.mode==='att'){S.sel.att=id;S.mode='tgt';render();if(!targets(0).length){S.mode=null;render()}else{$('#stage').scrollIntoView({behavior:'smooth',block:'nearest'});zone('#market')}return}
+      if(S.mode==='tgt'){S.sel.tgt=id;return openAttack()}
+    }
+    return inspect(id);
+  }
+});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.r&&S){const r=+d.dataset.r;S.openR=(S.openR||[]).filter(x=>x!==r);if(d.open)S.openR.push(r)}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#winfx').hidden){$('#wskip').click();return}if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.pick){e.preventDefault();e.target.click();return}if(e.key==='Escape'&&modal.classList.contains('open')&&box.querySelector('[data-m=x]'))box.querySelector('[data-m=x]').click()});
+
+function save(){try{localStorage.setItem('hiddenhand',JSON.stringify(S))}catch(_){}}
+window.claude?.hot?.snapshot?.(()=>S);
+$('#log').addEventListener('scroll',()=>{if($('#log').scrollTop<60)$('#jump').hidden=true});
+$('#jump').onclick=()=>{$('#log').scrollTo({top:0,behavior:'smooth'});$('#jump').hidden=true};
+function start(d){
+  let s=d&&d.pl?d:null;
+  if(!s){try{const j=JSON.parse(localStorage.getItem('hiddenhand'));if(j&&j.pl)s=j}catch(_){}}
+  S=s;
+  if(S&&S.pl){if(!S.feed)S.feed=(S.log||[]).slice().reverse().map(h=>({h}));S.tour=true}
+  if(S&&S.pl){render();if(S.pl[S.cur].ai&&!S.win)runAI()}else render();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<a id="ra-home" href="../index.html" aria-label="Back to Retro Arcade">◂ Arcade</a>
+<style>#ra-home{position:fixed;right:calc(8px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:2147483600;font:700 11px/1 system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:rgba(20,12,34,.78);border:1px solid rgba(255,95,210,.65);border-radius:8px;padding:7px 9px;text-decoration:none;opacity:.95;transition:opacity .6s}#ra-home.dim{opacity:.35}#ra-home:hover,#ra-home:focus-visible{opacity:1}body:has(#hhov) #ra-home{display:none}</style>
+<script>setTimeout(function(){var b=document.getElementById('ra-home');if(b)b.classList.add('dim')},4000);</script>
+</body>
+</html>

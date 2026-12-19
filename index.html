@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Retro Arcade</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A free retro arcade of pixel-art browser games. Play online or install it as an app.">
+<meta name="theme-color" content="#0a0414">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Retro Arcade">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#090811;--ink:#f3eaff;--dim:#b8a8d8;--pink:#ff5fd2;--cyan:#5ff2e0;--gold:#ffd36b;--card:#160f24;--edge:#3b2a5c}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(ellipse at 50% -10%,#3a1f4d 0,#170f24 45%,#090811 100%) fixed;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+header{text-align:center;padding:36px 16px 10px}
+.coin{font-size:11px;letter-spacing:.35em;color:var(--cyan);text-transform:uppercase;font-weight:700}
+h1{margin:10px 0 6px;font-size:clamp(40px,9vw,84px);line-height:1;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+  color:#fff;text-shadow:0 0 6px var(--pink),0 0 22px rgba(255,95,210,.7),4px 4px 0 #5b1f7a}
+h1 span{color:var(--gold);text-shadow:0 0 6px #ffb02e,0 0 22px rgba(255,176,46,.6),4px 4px 0 #7a3b0a}
+.tag{color:var(--dim);font-size:15px;margin:8px auto 0;max-width:560px}
+.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 4px}
+.btn{font:700 13px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:#20153a;
+  border:2px solid #8a5cff;border-radius:8px;padding:11px 16px;cursor:pointer;text-decoration:none;box-shadow:0 0 12px rgba(138,92,255,.35)}
+.btn:hover,.btn:focus-visible{background:#2d1d52;outline:none;box-shadow:0 0 18px rgba(138,92,255,.7)}
+.btn[hidden]{display:none}
+#hint{font-size:13px;color:var(--dim);text-align:center;margin:6px 16px 0;min-height:1em}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.tile{position:relative;display:flex;flex-direction:column;background:var(--card);border:2px solid var(--edge);border-radius:14px;overflow:hidden;
+  color:inherit;text-decoration:none;transition:transform .12s,border-color .12s,box-shadow .12s}
+.tile:hover,.tile:focus-visible{transform:translateY(-3px);border-color:var(--pink);box-shadow:0 0 0 2px rgba(255,95,210,.25),0 10px 30px rgba(255,95,210,.25);outline:none}
+.cover{aspect-ratio:4/3;background:#05030a center/cover no-repeat;image-rendering:pixelated;border-bottom:2px solid var(--edge)}
+.cover.ph{display:grid;place-items:center;font-size:54px}
+.info{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.info h2{margin:0;font-size:18px;letter-spacing:.03em}
+.info p{margin:0;color:var(--dim);font-size:14px;line-height:1.4;flex:1}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.chip{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(95,242,224,.4);border-radius:99px;padding:4px 9px}
+.play{font-weight:900;letter-spacing:.18em;font-size:13px;color:var(--gold)}
+.badge{position:absolute;top:10px;left:10px;background:var(--pink);color:#1a0820;font-size:10px;font-weight:900;letter-spacing:.14em;padding:4px 8px;border-radius:6px;text-transform:uppercase}
+footer{text-align:center;color:#7d6c9e;font-size:12px;padding:0 16px 30px}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="coin">★ Insert coin · Free play ★</div>
+  <h1>Retro <span>Arcade</span></h1>
+  <p class="tag">Pixel-art adventures, card games and dungeon crawls. Pick a cabinet and play.</p>
+  <div class="bar">
+    <button class="btn" id="install" type="button" hidden>⬇ Install app</button>
+    <button class="btn" id="howto" type="button" hidden>⬇ Install on iPhone</button>
+  </div>
+  <div id="hint" role="status"></div>
+</header>
+<main><div class="grid" id="grid"></div></main>
+<footer>Your progress is saved on this device. Works offline once installed.</footer>
+<script>
+/* Add a game: put its file in games/, a 4:3 cover in covers/, then add an entry here and to sw.js */
+const GAMES=[
+  {title:'Chrysalis IV: The Twin Dawn',file:'games/chrysalis-iv.html',cover:'covers/chrysalis-iv.jpg',genre:'Adventure',badge:'Featured',
+   blurb:'Cross two realms of light and shadow, find hidden portals, gather four shards and face the Twin Regent. Visit the Changing Hands cottage for a few hands of cards.'},
+  {title:'Chrysalis: Moth Court',file:'games/moth-court.html',cover:'covers/moth-court.jpg',genre:'Deckbuilder',
+   blurb:'Climb the Moth Spire as the Ironbound Warrior or the Gloam Mage. Build a deck of spells and relics, molt your cards and break the Umbral Crown.'},
+  {title:'Hollowlight: Legend of the Dusk Weaver',file:'games/hollowlight.html',cover:'covers/hollowlight.jpg',genre:'Adventure',
+   blurb:'The sun is gone. Explore a new random world, clear four maze dungeons for Dawn Embers and defeat the Dusk Weaver.'},
+  {title:'Chrysalis II: Curse of the Umbral Crown',file:'games/chrysalis-ii.html',cover:'covers/chrysalis-ii.jpg',genre:'Adventure',
+   blurb:'Rekindle four Dawn Beacons, purify the corrupted regions and defeat the Hollow Queen in the Eclipsed Citadel.'},
+  {title:'Chrysalis Ashgrind',file:'games/ashgrind.html',cover:'covers/ashgrind.jpg',genre:'Skate',
+   blurb:'Skate or burn. Grind rails, pull kickflips and heelflips across five legendary spots and outrun the wall of flame.'},
+  {title:'Scooterboy',file:'games/scooterboy.html',cover:'covers/scooterboy.jpg',genre:'Arcade',
+   blurb:'Deliver packages down Maple Run, pull barspins and tailwhips, and keep your subscribers happy.'},
+  {title:'Hidden Hand',file:'games/hidden-hand.html',cover:'covers/hidden-hand.jpg',genre:'Card game',
+   blurb:'Pick a secret cabal, seize control of groups, build a power structure and beat rival conspiracies to your hidden goal.'},
+  {title:'Hidden Hand: The Undercroft',file:'games/hidden-hand-undercroft.html',cover:'covers/hidden-hand-undercroft.jpg',genre:'Dungeon RPG',
+   blurb:'Swear yourself to a cabal, roll your stats and descend three floors of d20 fights, parleys and companions.'}
+];
+const grid=document.getElementById('grid');
+for(const g of GAMES){
+  const a=document.createElement('a');a.className='tile';a.href=g.file;
+  const c=document.createElement('div');c.className='cover';c.style.backgroundImage='url("'+g.cover+'")';c.setAttribute('role','img');c.setAttribute('aria-label',g.title+' cover');
+  const i=document.createElement('div');i.className='info';
+  const h=document.createElement('h2');h.textContent=g.title;const p=document.createElement('p');p.textContent=g.blurb;
+  const m=document.createElement('div');m.className='meta';const ch=document.createElement('span');ch.className='chip';ch.textContent=g.genre;const pl=document.createElement('span');pl.className='play';pl.textContent='▶ PLAY';m.append(ch,pl);
+  i.append(h,p,m);a.append(c,i);
+  if(g.badge){const b=document.createElement('span');b.className='badge';b.textContent=g.badge;a.append(b)}
+  grid.append(a)}
+/* install */
+const hint=document.getElementById('hint'),ib=document.getElementById('install'),hb=document.getElementById('howto');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone)ib.hidden=false});
+ib.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice;deferred=null;ib.hidden=true;if(r.outcome==='accepted')hint.textContent='Installed. Look for Retro Arcade on your home screen.'});
+addEventListener('appinstalled',()=>{ib.hidden=true;hint.textContent='Installed. Look for Retro Arcade on your home screen.'});
+if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))hb.hidden=false;
+hb.addEventListener('click',()=>{hint.textContent='In Safari, tap the Share button, then "Add to Home Screen".'});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
