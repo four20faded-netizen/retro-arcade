@@ -45,8 +45,8 @@ p{margin:6px 12px;text-align:center;color:#c8b4da}
   <canvas id="c" width="640" height="480"></canvas>
   <aside class="sidePlaque"><span class="plaqueMark">⚡</span><strong>TEMPEST</strong><em>SHARDS</em><small>EXPLORE<br/>· DESCEND ·<br/>RECLAIM</small><span class="plaqueGem">◆</span></aside>
 </div>
-<div id="cabinetFoot">WASD / ARROWS MOVE <b>·</b> SPACE SWORD (HOLD = SPIN) <b>·</b> X ITEM <b>·</b> C CYCLE <b>·</b> E INTERACT <b>·</b> T TUNIC <b>·</b> I ITEMS <b>·</b> Q QUESTS <b>·</b> M MUSIC <b>·</b> ESC PAUSE</div>
-<div id="tc"><div id="dp"><button data-a="up" style="grid-area:1/2">▲</button><button data-a="left" style="grid-area:2/1">◀</button><button data-a="right" style="grid-area:2/3">▶</button><button data-a="down" style="grid-area:3/2">▼</button></div><div id="ab"><button data-a="tunic" style="width:40px;height:40px">T</button><button data-a="cycle" style="width:40px;height:40px">C</button><button data-a="interact" style="width:40px;height:40px">E</button><button data-a="item">B</button><button data-a="attack">A</button></div></div>
+<div id="cabinetFoot">WASD / ARROWS MOVE <b>·</b> SPACE SWORD (HOLD = SPIN) <b>·</b> X ITEM <b>·</b> C CYCLE <b>·</b> E INTERACT <b>·</b> F SHIELD (HOLD) <b>·</b> T TUNIC <b>·</b> I ITEMS <b>·</b> Q QUESTS <b>·</b> M MUSIC <b>·</b> ESC PAUSE</div>
+<div id="tc"><div id="dp"><button data-a="up" style="grid-area:1/2">▲</button><button data-a="left" style="grid-area:2/1">◀</button><button data-a="right" style="grid-area:2/3">▶</button><button data-a="down" style="grid-area:3/2">▼</button></div><div id="ab"><button data-a="tunic" style="width:40px;height:40px">T</button><button data-a="cycle" style="width:40px;height:40px">C</button><button data-a="interact" style="width:40px;height:40px">E</button><button data-a="shield" style="width:46px;height:46px">S</button><button data-a="item">B</button><button data-a="attack">A</button></div></div>
 <p>Space swings the sword (hold and release for a spin attack). E opens chests and talks. Your progress saves automatically (and from the pause menu). Villagers you free will whisper rumors of hidden places.</p>
 <script>
 'use strict';
@@ -55,8 +55,8 @@ const C=document.getElementById('c'),X=C.getContext('2d'),T=32,W=640,H=480;
 const LC=document.createElement('canvas');LC.width=W;LC.height=H;const LX=LC.getContext('2d');
 const fl=Math.floor,R=Math.random,TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const dn={},ht={};
-const binds={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',attack:'Space',item:'KeyX',cycle:'KeyC',interact:'KeyE',tunic:'KeyT'};
-const actions=[['up','Move up'],['down','Move down'],['left','Move left'],['right','Move right'],['attack','Sword / talk'],['item','Use relic'],['cycle','Cycle relic'],['interact','Interact / open'],['tunic','Change tunic']];
+const binds={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',attack:'Space',item:'KeyX',cycle:'KeyC',interact:'KeyE',tunic:'KeyT',shield:'KeyF'};
+const actions=[['up','Move up'],['down','Move down'],['left','Move left'],['right','Move right'],['attack','Sword / talk'],['item','Use relic'],['cycle','Cycle relic'],['interact','Interact / open'],['tunic','Change tunic'],['shield','Raise shield (hold)']];
 let state='title',configPick=-1,ctrlSel=0,returnState='play',menuIndex=0,menuReturn='play';
 const held=a=>!!dn[binds[a]],hit=a=>!!ht[binds[a]];
 addEventListener('keydown',e=>{
@@ -109,8 +109,8 @@ if(t.dr&&s%2==0)nz(.03,.05,6000,o,mu)}
 /* ================= DATA ================= */
 const E={sl:{c:'#5c5',hp:2,s:40,d:1,r:11},sp:{c:'#8b6a9c',hp:2,s:70,d:1,r:10},sc:{c:'#e92',hp:3,s:55,d:1,r:11},go:{c:'#99a',hp:5,s:30,d:2,r:14},bt:{c:'#a6c',hp:1,s:85,d:1,r:9,fl:1},gd:{c:'#d33',hp:22,s:45,d:2,r:18,sh:1.8},mk:{c:'#c9b5ff',hp:40,s:55,d:2,r:24,fl:1,sh:1.3,boss:1},
 sk:{c:'#eee',hp:3,s:45,d:1,r:10,sh:2.6},gh:{c:'#bde',hp:2,s:40,d:1,r:10,fl:1},wo:{c:'#777',hp:3,s:95,d:1,r:11},be:{c:'#38a',hp:3,s:100,d:1,r:10},mg:{c:'#c3f',hp:2,s:30,d:1,r:10,sh:1.8}};
-const IT={lamp:'Sun Lantern',sword:'Silver Sword',bow:'Moonbow',boom:'Returning Comet',bomb:'Star Bombs',fins:'Tidewalkers',heart:'Heart Bloom',shield:'Mist Cloak',oca:'Moon Ocarina',boots:'Gale Boots',map:'Astral Chart',rod:'Starfire Wand',chrysalis:'Chrysalis Sword',crest:"Knight's Crest",compass:'Moonstone Compass',phoenix:'Phoenix Feather',quiver:'Starlight Quiver',fortune:'Fortune Charm'};
-const RELIC_DESC={compass:'An arrow at the screen edge points to the nearest undiscovered secret, and hidden spots shimmer.',phoenix:'When you fall, it blazes and revives you with half your hearts. It rekindles after two minutes.',quiver:'Arrows pierce through foes for triple damage, and new arrows slowly form (up to 30).',fortune:'Chests hold double gems, and Mira tempers blades for only 20 gems.'};
+const IT={lamp:'Sun Lantern',sword:'Silver Sword',bow:'Moonbow',boom:'Returning Comet',bomb:'Star Bombs',fins:'Tidewalkers',heart:'Heart Bloom',shield:'Mist Cloak',oca:'Moon Ocarina',boots:'Gale Boots',map:'Astral Chart',rod:'Starfire Wand',chrysalis:'Chrysalis Sword',crest:"Knight's Crest",talisman:'Tempest Sigil',aegis:'Dawnward Shield',phoenix:'Phoenix Feather',quiver:'Starlight Quiver',fortune:'Fortune Charm'};
+const RELIC_DESC={talisman:'A fully charged spin attack calls lightning down on every foe in the room. The sky needs a few seconds to gather its strength again.',phoenix:'When you fall, it blazes and revives you with half your hearts. It rekindles after two minutes.',quiver:'Arrows pierce through foes for triple damage, and new arrows slowly form (up to 30).',fortune:'Chests hold double gems, and Mira tempers blades for only 20 gems.'};
 const TUN={verdant:{n:'Verdant Tunic',c:'#2f9a5a',d:'#1f6e40',a:'A sturdy traveler\'s tunic. No special gift.'},ember:{n:'Ember Tunic',c:'#c8452e',d:'#8a2a1a',a:'Sword strikes burn for +1 damage, and your own bombs cannot hurt you.'},tide:{n:'Tide Tunic',c:'#2f7ac8',d:'#1f4f8a',a:'Swim at full speed without flippers, and water slowly mends your wounds.'},shadow:{n:'Shadow Tunic',c:'#4a3a6a',d:'#2a1f40',a:'Beasts barely notice you, and spin attacks charge twice as fast.'},gilded:{n:'Gilded Tunic',c:'#d8a830',d:'#9a7418',a:'Foes drop far more gems, and gems fly to you from afar.'},starlight:{n:'Starlight Tunic',c:'#e8f4ff',d:'#9ab8d8',a:'You glow in any darkness, and at full health your sword fires beams of light.'}};
 const BOSS_NEEDS=['bomb','rod','boom','bow','oca'];
 const TUN_ORDER=['verdant','ember','tide','shadow','gilded','starlight'];
@@ -193,7 +193,7 @@ function secretDung(nm,pal,pool,dark,ret,rewards){const m=mkM(42,30,'g',nm,pal);
 function room(w,h,nm,pal,ret,ex){const m=mkM(w,h,'g',nm,pal);m.secret=1;fill(m,0,0,w,h,11);fill(m,1,1,w-2,h-2,10);st(m,ex,h-1,15);m.port[ex+','+(h-1)]=()=>[...ret,'door'];return m}
 function mkGrotto(ret){const m=room(16,11,'Hollow Grotto',{fl:'#4e5a3c',wl:'#2a321e'},ret,8);
  for(const[a,b]of[[3,3],[12,3],[3,7],[12,7]])st(m,a,b,9);fill(m,5,2,6,1,29);
- m.chests.push({x:8*T+16,y:3*T+16,opened:false,loot:'compass'},{x:2*T+16,y:5*T+16,opened:false,loot:'gem'},{x:13*T+16,y:5*T+16,opened:false,loot:'gem'});
+ m.chests.push({x:8*T+16,y:3*T+16,opened:false,loot:'talisman'},{x:2*T+16,y:5*T+16,opened:false,loot:'gem'},{x:13*T+16,y:5*T+16,opened:false,loot:'gem'});
  for(const[k,a,b]of[['sl',5,6],['sl',11,6],['bt',8,5]])m.en.push(mkE(k,...cc(a,b)));return m}
 function mkTidal(ret){const m=room(18,13,'Tidal Grotto',{fl:'#3e6a78',wl:'#1c3a4a'},ret,9);
  fill(m,1,5,16,3,2);fill(m,7,1,4,4,2);st(m,9,7,10);fill(m,8,6,3,1,10);
@@ -243,7 +243,8 @@ function build(){
   m.port[dx+','+dy]=()=>[f1,20*T+16,27*T+16,'dung'];
   {const cells=[0,1,2,3,4,5,6,8].filter(c=>c!==f1.bc),c=cells[G()*cells.length|0],px=c%3*14+3,py=(c/3|0)*10+2;st(f1,px,py,36);f1.en=f1.en.filter(e=>!(fl(e.x/T)===px&&fl(e.y/T)===py));
    SEC['pillar'+i]={name:'Cracked Pillar',map:f1,x:px,y:py,kinds:['bomb','spin'],reveal:()=>{st(f1,px,py,10);f1.chests.push({x:px*T+16,y:py*T+16,opened:false,loot:'heartc'})}}}
-  addChests(f1,4);addChests(f2,4)});
+  addChests(f1,4);addChests(f2,4);
+  if(i!==1){const cs=[0,2,6,8,1,3,5,4].filter(c=>c!==f1.bc);let put=0;for(const c of cs){if(put)break;const bx=c%3*14,by=(c/3|0)*10;for(const[a,b]of[[9,3],[4,6],[9,6],[4,3],[6,5]]){const x=bx+a,y=by+b;if(gt(f1,x,y)!==10||f1.chests.some(q=>Math.hypot(q.x-(x*T+16),q.y-(y*T+16))<T*3))continue;f1.chests.push({x:x*T+16,y:y*T+16,opened:false,loot:'aegis'});put=1;break}}}});
  const sx=tx(34),sy=ty(44);SPIRE={x:sx,y:sy};fill(m,sx-1,sy-1,3,3,0);st(m,sx,sy,14);
  spire=mkM(26,19,'p','Eclipsed Citadel',{fl:'#4a3d5c',wl:'#2a2038'});spire.isSpire=1;fill(spire,0,0,26,19,11);fill(spire,1,1,24,17,10);
  for(const[a,b]of[[3,3],[22,3],[3,15],[22,15]])st(spire,a,b,28);
@@ -284,7 +285,7 @@ function build(){
 
 /* ================= STATE ================= */
 let CLEARED=new Set(),SECRETS_FOUND=new Set(),lastWorld={x:0,y:0},saveToast=0,saveTimer=0,playTime=0,rumorI=0;
-let P,inv,D=null,pj=[],booms=[],parts=[],texts=[],tm=0,msg={s:'',t:0},mmap,chessWins={},shake=0,flash=0,boltX=0,stormT=3,fade=0,ambCur=.4,finale=null;
+let bolts=[],RM={c:-1,slide:0,tx:0,ty:0},P,inv,D=null,pj=[],booms=[],parts=[],texts=[],tm=0,msg={s:'',t:0},mmap,chessWins={},shake=0,flash=0,boltX=0,stormT=3,fade=0,ambCur=.4,finale=null;
 const cam={x:0,y:0},VIEW={x:0,y:0},LIGHTS=[];
 function reset(){inv={};purified=[false,false,false,false];chessWins={};CLEARED=new Set();SECRETS_FOUND=new Set();playTime=0;
  P={x:SPAWN.x,y:SPAWN.y,fx:0,fy:1,hp:6,mhp:6,iv:0,sw:-1,sid:0,sel:0,ar:0,bo:0,pc:0,oc:0,sh:[0,0,0,0],rup:0,spin:0,charge:0,chg:0,anim:0,moving:0,dust:0,tunic:'verdant',phx:0,qt:0,tideT:0};lastWorld={x:SPAWN.x,y:SPAWN.y};
@@ -296,8 +297,10 @@ const say=(l,cb)=>{D={l,i:0,cb,t:0,s:0};sfx('text')};
 const ul=()=>['bow','boom','bomb','rod','oca'].filter(k=>inv[k]);
 const banner=s=>{msg={s,t:2.6}};
 const swordDmg=()=>(inv.chrysalis?3:inv.sword?2:1)+((inv.swordLevel||1)-1)+(inv.crest?1:0)+(P.tunic==='ember'?1:0);
-function camTarget(){const m=cur;return{x:m.w*T<W?-(W-m.w*T)/2:clamp(P.x-W/2,0,m.w*T-W),y:m.h*T<H?-(H-m.h*T)/2:clamp(P.y-H/2+8,0,m.h*T-H)}}
-function snapCam(){const t=camTarget();cam.x=t.x;cam.y=t.y}
+const roomOf=(x,y)=>cur&&cur.seen?fl(y/T/10)*3+fl(x/T/14):-1;
+const labRoomOf=(m,x,y)=>m.seen?fl(y/T/10)*3+fl(x/T/14):-1;
+function camTarget(){const m=cur;if(m.seen&&RM.c>=0)return{x:(RM.c%3)*14*T-(W-14*T)/2,y:fl(RM.c/3)*10*T-(H-10*T)/2};return{x:m.w*T<W?-(W-m.w*T)/2:clamp(P.x-W/2,0,m.w*T-W),y:m.h*T<H?-(H-m.h*T)/2:clamp(P.y-H/2+8,0,m.h*T-H)}}
+function snapCam(){RM.c=roomOf(P.x,P.y);RM.slide=0;const t=camTarget();cam.x=t.x;cam.y=t.y}
 /* particles */
 function part(x,y,vx,vy,l,c,s,g=0,glow=0){if(parts.length<700)parts.push({x,y,vx,vy,l,m:l,c,s,g,glow})}
 function puff(x,y,c,n){for(let i=0;i<n;i++){const a=R()*TAU,s=30+R()*110;part(x,y,Math.cos(a)*s,Math.sin(a)*s,.35+R()*.45,c,2+R()*3,40)}}
@@ -323,7 +326,17 @@ function dmgE(e,d,src){
  else if(e.sanct){banner('The Sanctum seal breaks!');sfx('chrysalis')}
  else{if(e.elite){for(let i=0;i<3;i++)drop('r',e.x+(i-1)*10,e.y);drop('h',e.x,e.y+8)}const r=R();if(r<.25)drop('h',e.x,e.y);else if(r<.52)drop('r',e.x,e.y);else if(r<.64)drop('a',e.x,e.y);if(P.tunic==='gilded'){if(R()<.7)drop('r',e.x+6,e.y);if(R()<.35)drop('r',e.x-6,e.y+4)}}
 }
-function hurt(d,s){if(P.iv>0||state!=='play')return;if(s&&s.k==='bb'&&P.tunic==='ember')return;if(inv.shield)d=Math.ceil(d/2);P.hp-=d;P.iv=1;sfx('hurt');shake=6;puff(P.x,P.y,'#ff5a6a',8);addText(P.x,P.y-24,'-'+d,'#ff7a8a');
+/* Dawnward Shield: Lv1 stops small shots, Lv2 adds big shots and beasts' blows, Lv3 adds guardians and the queen, covers your flanks and throws shots back */
+function shieldLv(){return Math.min(3,inv.aegisLevel||1)}
+function shieldBlocks(s){
+ if(!P.guard||!s||s.k==='bb')return false;const lv=shieldLv(),shot=s.k==='du',beast=!!E[s.k];
+ if(shot){if(s.big&&lv<2)return false}else if(beast){if(lv<2)return false;if((E[s.k].boss||s.k==='gd'||s.final||s.guard)&&lv<3)return false}else if(lv<3)return false;
+ let da=Math.atan2(s.y-P.y,s.x-P.x)-Math.atan2(P.fy,P.fx);da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));
+ if(da>[0,.9,1.2,1.95][lv])return false;
+ const bx=P.x+P.fx*14,by=P.y+P.fy*14-4;sparks(bx,by,lv>=3?'#ffe27a':'#d7efff',10);if(P.blk<=0){sfx('lock');P.blk=.12}
+ if(shot){if(lv>=3)s.refl=1}else{const a=Math.atan2(s.y-P.y,s.x-P.x),f=s.final?0:s.k==='gd'||s.guard?160:300;if(f){s.vx=Math.cos(a)*f;s.vy=Math.sin(a)*f;s.kb=.22}mvP(-Math.cos(a)*6,-Math.sin(a)*6)}
+ return true}
+function hurt(d,s){if(P.iv>0||state!=='play')return;if(shieldBlocks(s))return;if(s&&s.k==='bb'&&P.tunic==='ember')return;if(inv.shield)d=Math.ceil(d/2);P.hp-=d;P.iv=1;sfx('hurt');shake=6;puff(P.x,P.y,'#ff5a6a',8);addText(P.x,P.y-24,'-'+d,'#ff7a8a');
  if(s){const a=Math.atan2(P.y-s.y,P.x-s.x);mvP(Math.cos(a)*22,Math.sin(a)*22)}if(P.hp<=0){if(inv.phoenix&&P.phx<=0){P.hp=Math.ceil(P.mhp/2);P.phx=120;P.iv=2.5;sfx('chrysalis');banner('The Phoenix Feather blazes!');for(let i=0;i<40;i++)part(P.x,P.y,(R()-.5)*200,-R()*220,.9,R()<.5?'#ff8a2e':'#ffe27a',3,120,1)}else{P.hp=0;state='dead';sfx('die')}}}
 function cut(x,y){const t=gt(cur,x,y);if(t===38){secretTrigger(x,y,'cut');return}if(t===9){st(cur,x,y,0);sfx('bush');for(let i=0;i<8;i++)part(x*T+16,y*T+16,(R()-.5)*120,-R()*120,.6,R()<.5?'#3a8a3e':'#6fbf5a',3,260);if(R()<.3)drop(R()<.5?'h':'r',x*T+16,y*T+16)}}
 function useItem(){const L=ul(),k=L[P.sel%(L.length||1)];if(!k)return;const f=[P.fx,P.fy];
@@ -357,11 +370,15 @@ function openChest(q){
  else if(q.loot.startsWith('t_')){const t=q.loot.slice(2);inv[q.loot]=1;P.tunic=t;sfx('chrysalis');say([['SECRET TUNIC · '+TUN[t].n,TUN[t].a],['SECRET TUNIC','You change into it at once. Press T (or tap T) to switch tunics any time.']])}
  else if(q.loot==='heartc'){P.mhp=Math.min(24,P.mhp+2);P.hp=P.mhp;sfx('heart');say([['HEART CONTAINER','A hidden heart pulses with warmth. Your life grows by one heart.']])}
  else if(RELIC_DESC[q.loot]){inv[q.loot]=1;sfx('item');if(q.loot==='quiver'){inv.bow=1;P.ar=Math.max(P.ar,20)}say([['HIDDEN RELIC · '+IT[q.loot],RELIC_DESC[q.loot]]])}
+ else if(q.loot==='aegis'){const had=inv.aegis;if(had){inv.aegisLevel=Math.min(3,(inv.aegisLevel||1)+1);sfx('upgrade');say([['DAWNWARD SHIELD · Lv'+inv.aegisLevel,inv.aegisLevel>=3?'Gold light rims the shield. It now turns aside guardians and the queen herself, covers your flanks, and throws shots back at whoever fired them.':'Silver bands the shield. It now stops heavy shots and the blows of charging beasts.']])}else{inv.aegis=1;inv.aegisLevel=1;sfx('chrysalis');say([['DAWNWARD SHIELD','An old shield of dawn-oak, still warm. Hold F (or the S button) to raise it in the direction you face.'],['DAWNWARD SHIELD','At Lv1 it stops small shots. Find the other two shields hidden in the labyrinths to make it stronger.']])}}
  else if(q.loot==='gem'){const g=(5+(R()*16|0))*(inv.fortune?2:1);P.rup+=g;sfx('rup');say([['TREASURE FOUND','A handful of luminous night-gems glimmer in the chest. (+'+g+')']])}
  else{const had=q.loot!=='heart'&&inv[q.loot];give(q.loot);if(!had)say([['RELIC FOUND','You discovered the '+(IT[q.loot]||q.loot)+'!']])}
 }
-function swing(){if(P.sw>-.06)return;P.sw=.22;P.sid++;sfx('sword');if(P.tunic==='starlight'&&P.hp>=P.mhp&&!pj.some(p=>p.k==='sb')){pj.push({k:'sb',x:P.x+P.fx*14,y:P.y-4+P.fy*14,vx:P.fx*360,vy:P.fy*360,t:0});sfx('charge')}}
-function spinAttack(){P.spin=.5;P.sw=-1;P.sid++;sfx('whirl');shake=3;const d=swordDmg()+2;
+function swing(){if(P.sw>-.06||P.guard)return;P.sw=.22;P.sid++;sfx('sword');if(P.tunic==='starlight'&&P.hp>=P.mhp&&!pj.some(p=>p.k==='sb')){pj.push({k:'sb',x:P.x+P.fx*14,y:P.y-4+P.fy*14,vx:P.fx*360,vy:P.fy*360,t:0});sfx('charge')}}
+function sigilStrike(){if(!inv.talisman||(P.tsT||0)>0)return;const rc=roomOf(P.x,P.y),tg=cur.en.filter(e=>!e.final&&Math.hypot(e.x-P.x,e.y-P.y)<420&&(rc<0||roomOf(e.x,e.y)===rc));if(!tg.length)return;
+ P.tsT=4;flash=1;shake=Math.max(shake,7);boltX=W/2;setTimeout(()=>sfx('thunder'),60);
+ for(const e of tg){bolts.push({x:e.x,y:e.y,t:0});sparks(e.x,e.y,'#bfe8ff',14);dmgE(e,3,'bolt')}}
+function spinAttack(){P.spin=.5;P.sw=-1;P.sid++;sfx('whirl');shake=3;const d=swordDmg()+2;setTimeout(sigilStrike,120);
  for(const e of[...cur.en])if(Math.hypot(e.x-P.x,e.y-P.y)<E[e.k].r+60){e.sid=P.sid;dmgE(e,d,'spin')}
  const px=fl(P.x/T),py=fl(P.y/T);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){cut(px+i,py+j);secretTrigger(px+i,py+j,'spin')}
  for(let i=0;i<24;i++){const a=i/24*TAU;part(P.x+Math.cos(a)*50,P.y+Math.sin(a)*50,Math.cos(a)*60,Math.sin(a)*60,.4,inv.chrysalis?'#9fffe0':'#d7efff',2,0,1)}}
@@ -372,13 +389,17 @@ function storming(){if(cur!==world)return false;const x=fl(P.x/T),y=fl(P.y/T);re
 function update(dt){
  P.iv-=dt;P.sw-=dt;P.pc-=dt;P.oc-=dt;P.spin-=dt;P.phx-=dt;playTime+=dt;msg.t-=dt;shake=Math.max(0,shake-dt*14);fade=Math.max(0,fade-dt*2.5);
  const m=cur;
+ if(m.seen&&RM.slide){const ddx=RM.tx-P.x,ddy=RM.ty-P.y,dd=Math.hypot(ddx,ddy);if(dd>1){const st_=Math.min(dd,150*dt);P.x+=ddx/dd*st_;P.y+=ddy/dd*st_;P.moving=1;P.anim+=dt}else P.moving=0;
+  const t=camTarget(),k=Math.min(1,dt*7);cam.x+=(t.x-cam.x)*k;cam.y+=(t.y-cam.y)*k;if(dd<=1&&Math.abs(t.x-cam.x)<1.5&&Math.abs(t.y-cam.y)<1.5){cam.x=t.x;cam.y=t.y;RM.slide=0}
+  bolts=bolts.filter(b=>(b.t+=dt)<.35);return}
  {const L=threatLv();if(P.lastLv===undefined)P.lastLv=L;if(L>P.lastLv){P.lastLv=L;relevel(m);setTimeout(()=>{banner('⚠ The night stirs · enemies rise to Lv '+L);sfx('roar')},2600)}}
  if((P.cTick=(P.cTick||0)-dt)<0){P.cTick=1;if(!inv.legend&&completion().pct>=100){inv.legend=1;sfx('win');say([['✦ 100% COMPLETE ✦','Every relic, every secret, every quest. The provinces will sing of you as the Legend of the Dawn.'],['✦ 100% COMPLETE ✦','A golden circlet of first light now crowns your brow.']]);saveGame()}}
  let dx=(held('right')||dn.KeyD?1:0)-(held('left')||dn.KeyA?1:0),dy=(held('down')||dn.KeyS?1:0)-(held('up')||dn.KeyW?1:0);
- P.moving=0;
+ P.moving=0;P.tsT=(P.tsT||0)-dt;P.blk=(P.blk||0)-dt;
+ {const g=!!(inv.aegis&&(held('shield')||dn.ShiftLeft||dn.ShiftRight)&&!D&&P.spin<=0);if(g&&!P.guard)sfx('tick');P.guard=g}
  if(dx||dy){
-  if(dx&&!dy){P.fx=dx;P.fy=0}else if(dy&&!dx){P.fx=0;P.fy=dy}
-  const l=Math.hypot(dx,dy),wt=isWater(gt(m,fl(P.x/T),fl(P.y/T))),sp=(inv.boots?150:112)*(wt&&P.tunic!=='tide'?.6:1)*(P.charge>.1?.7:1);
+  if(!P.guard){if(dx&&!dy){P.fx=dx;P.fy=0}else if(dy&&!dx){P.fx=0;P.fy=dy}}
+  const l=Math.hypot(dx,dy),wt=isWater(gt(m,fl(P.x/T),fl(P.y/T))),sp=(inv.boots?150:112)*(wt&&P.tunic!=='tide'?.6:1)*(P.charge>.1?.7:1)*(P.guard?.55:1);
   if(wt&&R()<dt*3)sfx('swim');mvP(dx/l*sp*dt,dy/l*sp*dt);P.moving=1;P.anim+=dt;
   if((P.dust-=dt)<0){P.dust=.16;const gtile=gt(m,fl(P.x/T),fl(P.y/T));part(P.x+(R()-.5)*8,P.y+10,(R()-.5)*20,-10-R()*15,.45,wt?'rgba(220,240,255,.8)':gtile===3||gtile===5?'#cdb27a':m.isWorld?'#9ccf7e':'#8a8098',wt?3:2)}
  }
@@ -387,14 +408,15 @@ function update(dt){
  if(hit('tunic'))cycleTunic(1);
  if(D)return;
  const chT=P.tunic==='shadow'?.3:.6;
- if(held('attack')&&!near){P.charge+=dt;if(P.charge>chT&&!P.chg){P.chg=1;sfx('charge')}if(P.charge>chT&&R()<dt*20)part(P.x+P.fx*18+(R()-.5)*16,P.y+P.fy*18-4+(R()-.5)*16,0,-20,.3,inv.chrysalis?'#9fffe0':'#e6f6ff',2,0,1)}
+ if(held('attack')&&!near&&!P.guard){P.charge+=dt;if(P.charge>chT&&!P.chg){P.chg=1;sfx('charge')}if(P.charge>chT&&R()<dt*20)part(P.x+P.fx*18+(R()-.5)*16,P.y+P.fy*18-4+(R()-.5)*16,0,-20,.3,inv.chrysalis?'#9fffe0':'#e6f6ff',2,0,1)}
  else{if(P.chg)spinAttack();P.charge=0;P.chg=0}
  if(hit('item'))useItem();if(hit('cycle')&&ul().length){P.sel=(P.sel+1)%ul().length;sfx('tick')}
  if(P.sw>0){const fa=Math.atan2(P.fy,P.fx),reach=inv.chrysalis?46:inv.sword?42:36;
   for(const e of[...m.en]){if(e.sid===P.sid)continue;const ex=e.x-P.x,ey=e.y-P.y,dist=Math.hypot(ex,ey);if(dist>E[e.k].r+reach)continue;
    let da=Math.atan2(ey,ex)-fa;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)<1.55||dist<E[e.k].r+12){e.sid=P.sid;dmgE(e,swordDmg(),'sword');if(P.tunic==='ember')sparks(e.x,e.y,'#ff8a2e',10)}}
   cut(fl((P.x+P.fx*22)/T),fl((P.y+P.fy*22)/T));cut(fl((P.x+P.fx*34)/T),fl((P.y+P.fy*34)/T))}
- if(m.seen)m.seen[fl(P.y/T/10)*3+fl(P.x/T/14)]=1;
+ if(m.seen){const rc=roomOf(P.x,P.y);m.seen[rc]=1;if(RM.c<0)RM.c=rc;else if(rc!==RM.c){const o=RM.c;RM.c=rc;RM.slide=1;pj=pj.filter(p=>p.k==='bm');booms=[];P.charge=0;P.chg=0;P.sw=-1;
+   if(rc%3!==o%3){const dir=rc%3>o%3?1:-1;RM.tx=P.x+dir*T*1.6;RM.ty=P.y}else{const dir=rc>o?1:-1;RM.tx=P.x;RM.ty=P.y+dir*T*1.6}return}}
  const key=fl(P.x/T)+','+fl(P.y/T);if(m===world&&!m.port[key])lastWorld={x:P.x,y:P.y};
  if(wtNow()&&P.tunic==='tide'&&P.hp<P.mhp){P.tideT+=dt;if(P.tideT>4){P.tideT=0;P.hp++;addText(P.x,P.y-24,'+♥','#8ad0ff')}}
  if(inv.quiver&&P.ar<30){P.qt+=dt;if(P.qt>6){P.qt=0;P.ar++}}
@@ -402,9 +424,10 @@ function update(dt){
  if(m.port[key]&&P.pc<=0){const r=m.port[key]();if(r){enter(r);return}else P.pc=.8}
  if(m===world&&Math.hypot(P.x-(RUNE.x*T+16),P.y-(RUNE.y*T+16))<150&&!m.runeHint){m.runeHint=1;banner('A faint green pulse stirs beneath the old rune-stone...')}
  for(const e of[...m.en]){const k=E[e.k],ex=P.x-e.x,ey=P.y-e.y,d=Math.hypot(ex,ey)||1;e.f-=dt;e.t-=dt;e.bh-=dt;e.fh-=dt;e.an+=dt;
+  if(m.seen){if(e.home===undefined)e.home=labRoomOf(m,e.x,e.y);if(e.home!==RM.c)continue}
   if(e.final){bossUpdate(e,dt,m,d);continue}
   const lvS=1+.06*((e.lv||1)-1),lvD=Math.floor(((e.lv||1)-1)/2)+(e.elite?1:0);
-  const mv=(a,b)=>{if(k.fl){e.x=clamp(e.x+a,20,m.w*T-20);e.y=clamp(e.y+b,20,m.h*T-20)}else{const r=k.r*.7,bl=(x,y)=>[[-r,-r],[r,-r],[-r,r],[r,r]].some(([p,q])=>{const t=gt(m,fl((x+p)/T),fl((y+q)/T));return sol(t,0)||NOWALK_E.has(t)});if(!bl(e.x+a,e.y))e.x+=a;if(!bl(e.x,e.y+b))e.y+=b}};
+  const mv=(a,b)=>{if(m.seen&&labRoomOf(m,e.x+a,e.y+b)!==e.home)return;if(k.fl){e.x=clamp(e.x+a,20,m.w*T-20);e.y=clamp(e.y+b,20,m.h*T-20)}else{const r=k.r*.7,bl=(x,y)=>[[-r,-r],[r,-r],[-r,r],[r,r]].some(([p,q])=>{const t=gt(m,fl((x+p)/T),fl((y+q)/T));return sol(t,0)||NOWALK_E.has(t)});if(!bl(e.x+a,e.y))e.x+=a;if(!bl(e.x,e.y+b))e.y+=b}};
   const enraged=(e.final||e.k==='gd')&&e.hp<e.mx/2;
   if(e.kb>0){e.kb-=dt;mv(e.vx*dt,e.vy*dt)}
   else if(d<(k.boss?900:P.tunic==='shadow'?70:170)){const sp=k.s*(enraged?1.45:1)*lvS;mv(ex/d*sp*dt+(k.fl?Math.sin(tm*4+e.id)*30*dt:0),ey/d*sp*dt);if(e.k==='bt'&&R()<dt*.5)sfx('flap')}
@@ -427,8 +450,9 @@ function update(dt){
    for(const e of[...m.en])if(Math.hypot(e.x-p.x,e.y-p.y)<(e.final?90:64))dmgE(e,4,'bomb');
    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const cx=fl(p.x/T)+i,cy=fl(p.y/T)+j;cut(cx,cy);if(Math.abs(i)+Math.abs(j)<=2)secretTrigger(cx,cy,'bomb');if(m===world&&gt(m,cx,cy)===4&&Math.abs(i)+Math.abs(j)<=2&&cx>0&&cy>0&&cx<63&&cy<47){st(m,cx,cy,0);puff(cx*T+16,cy*T+16,'#8d8a99',10)}}
    if(Math.hypot(P.x-p.x,P.y-p.y)<56)hurt(2,p);rm()}}
-  else if(p.k==='du'){if(sol(tl,1)||p.t>3)rm();else if(Math.hypot(P.x-p.x,P.y-p.y)<(p.big?18:12)){hurt(p.dmg||1,p);rm()}}}
- booms=booms.filter(f=>(f.t+=dt)<.45);
+  else if(p.k==='du'){if(sol(tl,1)||p.t>3)rm();else if(Math.hypot(P.x-p.x,P.y-p.y)<(p.big?18:12)){hurt(p.dmg||1,p);if(p.refl){p.k='rf';p.vx*=-1.4;p.vy*=-1.4;p.t=0}else rm()}}
+  else if(p.k==='rf'){if(sol(tl,1)||p.t>2)rm();else{if(R()<.5)part(p.x,p.y,0,0,.25,'#ffe27a',2,0,1);for(const e of[...m.en])if(Math.hypot(e.x-p.x,e.y-p.y)<E[e.k].r+6){dmgE(e,(p.dmg||1)+1,'reflect');rm();break}}}}
+ booms=booms.filter(f=>(f.t+=dt)<.45);bolts=bolts.filter(b=>(b.t+=dt)<.35);
  m.pk=m.pk.filter(q=>{q.t=(q.t||0)+dt;const d=Math.hypot(q.x-P.x,q.y-P.y);const mr=P.tunic==='gilded'&&q.k==='r'?150:56;if(d<mr&&d>4&&q.k!=='s'){q.x+=(P.x-q.x)/d*(mr>56?260:160)*dt;q.y+=(P.y-q.y)/d*(mr>56?260:160)*dt}
   if(d>20)return true;
   if(q.k==='h'){P.hp=Math.min(P.mhp,P.hp+2);sfx('heart');addText(P.x,P.y-26,'+♥','#ff8a9a')}
@@ -491,7 +515,7 @@ function saveGame(manual){
 function loadSave(){const ls=store();if(!ls)return null;try{const d=JSON.parse(ls.getItem(SAVE_KEY));return d&&d.v===1?d:null}catch(e){return null}}
 function applySave(d){
  SEED=d.seed;FX=d.fx;FY=d.fy;run=d.run;N.forEach(n=>n.got=d.got.includes(n.n)?1:0);build();reset();
- inv=d.inv||{};Object.assign(P,d.P);purified=d.purified;chessWins=d.chessWins||{};CLEARED=new Set(d.cleared||[]);playTime=d.play||0;
+ inv=d.inv||{};if(inv.compass){delete inv.compass;inv.talisman=1}Object.assign(P,d.P);purified=d.purified;chessWins=d.chessWins||{};CLEARED=new Set(d.cleared||[]);playTime=d.play||0;
  for(const id of d.secrets||[])revealSecret(id,true);
  const byId={};for(const m of MAPS)byId[m.id]=m;
  for(const s of d.opened||[]){const[a,b]=s.split(':').map(Number);if(byId[a]&&byId[a].chests[b])byId[a].chests[b].opened=true}
@@ -510,7 +534,7 @@ function respawnWorld(){if(!world.spawns)return;const L=threatLv();let n=0;
   const up={sl:'be',sp:'wo',sc:'gh',go:'sk',bt:'bt',be:'be',wo:'wo',gh:'gh',mg:'mg',sk:'sk'};const k=L>=4&&R()<.4?(up[s.k]||s.k):s.k;
   const e=mkE(k,s.x,s.y,L);if(R()<Math.min(.35,.05*L)){e.elite=1;e.hp=e.mx=e.mx*2}s.e=e;world.en.push(e);n++}}
 /* ================= COMPLETION ================= */
-const ALL_ITEMS=['sword','lamp','bow','boom','bomb','fins','heart','shield','oca','boots','map','rod','chrysalis','crest','compass','phoenix','quiver','fortune','t_ember','t_tide','t_shadow','t_gilded','t_starlight'];
+const ALL_ITEMS=['sword','lamp','bow','boom','bomb','fins','heart','shield','oca','boots','map','rod','chrysalis','crest','talisman','aegis','phoenix','quiver','fortune','t_ember','t_tide','t_shadow','t_gilded','t_starlight'];
 function chestStats(){let o=0,t=0;for(const m of MAPS)for(const q of m.chests){t++;if(q.opened)o++}for(const id in SEC)if(id.startsWith('pillar')&&!SECRETS_FOUND.has(id))t++;return[o,t]}
 function questList(){const[co,ct]=chestStats(),gm=GUARDMAP;
  return[{n:'Rescue every villager',d:N.filter(n=>n.got).length,t:12},
@@ -699,6 +723,11 @@ function drawSword(x,y,front){
  if(dir==='u'){if(front)return;drawBlade(x+8,y-4,-Math.PI/2+.25,len*.85,bc,glow);return}
  if(!front)return;
  if(dir==='d')drawBlade(x+9,y+2,Math.PI/2-.35,len*.85,bc,glow);else if(dir==='r')drawBlade(x+7,y+1,.55,len*.85,bc,glow);else drawBlade(x-7,y+1,Math.PI-.55,len*.85,bc,glow)}
+function drawShield(x,yb,dir){const lv=shieldLv(),rim=lv>=3?'#ffd25a':lv>=2?'#e8e8f0':'#b98a4a',face=lv>=3?'#3a6ac0':lv>=2?'#4a7ab0':'#6a4a2e',g=P.guard;
+ const d=(sx,sy,w,h)=>{r2(sx-1,sy-1,w+2,h+2,'#1a1420');r2(sx,sy,w,h,rim);r2(sx+1,sy+1,w-2,h-2,face);r2(sx+(w>>1)-1,sy+2,2,h-4,rim);if(lv>=2)r2(sx+2,sy+(h>>1)-1,w-4,2,rim)};
+ if(dir==='u'){if(g)d(x-7,yb-14,14,12);else d(x+6,yb-7,6,11);return}
+ if(dir==='d')d(g?x-7:x-11,g?yb-4:yb-6,g?14:6,g?13:11);else if(dir==='l')d(g?x-14:x-9,yb-8,6,13);else d(g?x+8:x+3,yb-8,6,13);
+ if(g&&lv>=3&&R()<.2)part(P.x+P.fx*14+(R()-.5)*10,P.y-6+P.fy*14,0,-14,.4,'#ffe27a',1.5,0,1)}
 function drawPlayer(x,y){
  const blink=P.iv>0&&((tm*20|0)%2);if(state==='play'||state==='paused'||state==='items'||state==='controls')shadow(x,y+11,10);
  if(blink)return;
@@ -722,6 +751,7 @@ function drawPlayer(x,y){
  else if(dir==='r'){r2(x+3,yb-12,2,3,'#1a1420');r2(x+6,yb-9,2,2,skin)}
  else{r2(x-7,yb-17,14,10,hair);r2(x-3,yb-23,6,6,tu);r2(x-2,yb-25,4,3,tu)}
  drawSword(x,y,true);
+ if(inv.aegis)drawShield(x,yb,dir);
  if(state==='play'){const tn_=P.tunic;if(tn_==='ember'&&R()<.15)part(P.x+(R()-.5)*14,P.y,(R()-.5)*10,-30,.6,'#ff8a2e',1.5,0,1);if(tn_==='starlight'&&R()<.2)part(P.x+(R()-.5)*20,P.y-10+(R()-.5)*20,0,-10,.7,'#e8f4ff',1.5,0,1);if(tn_==='gilded'&&R()<.08)part(P.x+(R()-.5)*16,P.y-8+(R()-.5)*16,0,0,.4,'#ffe27a',1.5,0,1);if(tn_==='shadow'&&R()<.15)part(P.x+(R()-.5)*16,P.y+6,0,-14,.8,'rgba(90,60,140,.7)',3)}
  if(P.chg)circ(x,y-4,3+Math.sin(tm*20)*1.5,'rgba(255,255,255,.25)');
  if(inv.legend){const cy_=yb-25;X.fillStyle='#ffd25a';X.beginPath();X.moveTo(x-7,cy_+3);X.lineTo(x-7,cy_-2);X.lineTo(x-4,cy_+1);X.lineTo(x,cy_-4);X.lineTo(x+4,cy_+1);X.lineTo(x+7,cy_-2);X.lineTo(x+7,cy_+3);X.fill();r2(x-1,cy_-1,2,2,'#9fffe0');if(R()<.06)part(P.x+(R()-.5)*14,P.y-30,0,-10,.5,'#ffe27a',1.5,0,1)}}
@@ -822,6 +852,8 @@ function drawWorld(){
  for(const t of texts){X.globalAlpha=1-t.t/.9;X.font='bold 13px system-ui';X.textAlign='center';X.fillStyle='#1a0e14';X.fillText(t.s,t.x-cx+1,t.y-cy-t.t*30+1);X.fillStyle=t.c;X.fillText(t.s,t.x-cx,t.y-cy-t.t*30)}X.globalAlpha=1;
  if(state!=='title'&&storming()){X.strokeStyle='rgba(177,216,255,.45)';X.lineWidth=1;X.beginPath();for(let i=0;i<140;i++){const x=(i*83+tm*190)%W,y=(i*47+tm*330)%H;X.moveTo(x,y);X.lineTo(x-6,y+16)}X.stroke()}
  if(flash>0){r2(0,0,W,H,`rgba(210,225,255,${flash*.28})`);if(flash>.6){X.strokeStyle=`rgba(220,245,255,${flash})`;X.lineWidth=3;X.beginPath();let x=boltX,y=0;X.moveTo(x,y);while(y<H*.55){x+=(R()-.5)*40;y+=20+R()*20;X.lineTo(x,y)}X.stroke()}}
+ for(const b of bolts){const x=b.x-cx,y=b.y-cy,a=1-b.t/.35;X.strokeStyle=`rgba(220,240,255,${a})`;X.lineWidth=3;X.beginPath();let bx=x+(R()-.5)*30,by=y-H;X.moveTo(bx,by);while(by<y-8){bx+=(x-bx)*.3+(R()-.5)*26;by+=34;X.lineTo(bx,Math.min(by,y))}X.stroke();circ(x,y,10*a+4,`rgba(190,230,255,${a*.6})`);LIGHT(x,y,120,'190,230,255')}
+ if(m.seen&&RM.c>=0){const rx=Math.round((W-14*T)/2),ry=Math.round((H-10*T)/2);X.fillStyle='#050409';X.fillRect(0,0,W,ry);X.fillRect(0,ry+10*T,W,H-ry-10*T);X.fillRect(0,ry,rx,10*T);X.fillRect(rx+14*T,ry,W-rx-14*T,10*T);X.strokeStyle='rgba(150,110,200,.35)';X.lineWidth=2;X.strokeRect(rx-1,ry-1,14*T+2,10*T+2)}
  X.drawImage(VG,0,0);
  if(m.dark&&!inv.lamp&&P.tunic!=='starlight'){X.textAlign='center';X.font='bold 13px system-ui';X.fillStyle='rgba(255,226,154,.85)';X.fillText('THE DARKNESS SWALLOWS THESE HALLS',W/2,H-70);X.font='11px system-ui';X.fillStyle='rgba(213,198,232,.8)';X.fillText('The Sun Lantern would light the way. Elder Moss, or a chest, may have one.',W/2,H-54)}
  if(fade>0)r2(0,0,W,H,`rgba(0,0,0,${fade})`)}
@@ -846,7 +878,8 @@ function drawIcon(k,x,y){X.save();X.translate(x,y);X.lineCap='round';
  case'heart':X.fillStyle='#ff3a5a';heartShape(0,0,1);break;
  case'sword':case'chrysalis':case'crest':if(k==='crest'){X.fillStyle='#c9a54a';X.beginPath();X.moveTo(0,-9);X.lineTo(8,-5);X.lineTo(6,6);X.lineTo(0,9);X.lineTo(-6,6);X.lineTo(-8,-5);X.fill();if(PIECE.n)X.drawImage(PIECE.n,-6,-7,12,14);break}
   X.strokeStyle='#10162a';X.lineWidth=5;line(-6,7,6,-7);X.strokeStyle=k==='chrysalis'?'#8fffd0':'#d7ecff';X.lineWidth=3;line(-6,7,6,-7);X.strokeStyle='#e7c77e';line(-7,2,-2,7);break;
- case'compass':circ(0,0,8,'#c9a54a');circ(0,0,6,'#1c2a3a');X.fillStyle='#9fffe0';X.beginPath();X.moveTo(0,-6);X.lineTo(2,0);X.lineTo(0,6);X.lineTo(-2,0);X.fill();break;
+ case'talisman':circ(0,0,8,'#2a3a5a');X.fillStyle='#ffe27a';X.beginPath();X.moveTo(2,-8);X.lineTo(-4,1);X.lineTo(0,1);X.lineTo(-2,8);X.lineTo(4,-1);X.lineTo(0,-1);X.fill();break;
+ case'aegis':X.fillStyle='#e8d6a0';X.beginPath();X.moveTo(0,-9);X.lineTo(8,-5);X.lineTo(7,4);X.lineTo(0,9);X.lineTo(-7,4);X.lineTo(-8,-5);X.fill();X.fillStyle='#3a6ac0';X.beginPath();X.moveTo(0,-6);X.lineTo(5,-3);X.lineTo(4,3);X.lineTo(0,6);X.lineTo(-4,3);X.lineTo(-5,-3);X.fill();X.fillStyle='#ffe27a';X.fillRect(-1,-4,2,8);X.fillRect(-3,-1,6,2);break;
  case'phoenix':X.fillStyle='#ff8a2e';X.beginPath();X.moveTo(-6,8);X.quadraticCurveTo(-4,-6,6,-9);X.quadraticCurveTo(2,0,-6,8);X.fill();X.strokeStyle='#ffe27a';X.lineWidth=1;line(-6,8,4,-6);break;
  case'quiver':r2(-4,-6,8,14,'#5a6a9a');r2(-3,-10,2,5,'#e8f4ff');r2(1,-10,2,5,'#e8f4ff');circ(0,-10,2,'#bfe8ff');break;
  case'fortune':circ(0,0,7,'#f0c850');circ(0,0,4.5,'#c9a040');X.fillStyle='#fff2a8';X.font='bold 8px system-ui';X.textAlign='center';X.fillText('$',0,3);break;
@@ -904,7 +937,7 @@ function drawPause(){dim(.8);titleText('PAUSED',104,44);const opts=PAUSE_OPTS();
  X.font='12px system-ui';X.fillStyle='#c2adcf';X.fillText('↑ / ↓ select · Enter confirm · Esc resume · M toggles music',W/2,420)}
 function drawItems(){dim(.9);panel(40,30,560,420,.6);X.textAlign='center';X.font="900 26px Impact,'Arial Black'";X.fillStyle='#f6d2ff';X.fillText('NIGHTFALL INVENTORY',W/2,64);
  X.font='bold 11px system-ui';X.fillStyle='#9fffe0';X.fillText('RELICS  ·  SECRETS '+SECRETS_FOUND.size+' / '+Object.keys(SEC).length+'  ·  '+completion().pct+'% COMPLETE  (Q for the Quest Log)',W/2,84);
- const owned=['sword','chrysalis','crest','lamp','bow','boom','bomb','rod','oca','shield','boots','fins','map','compass','phoenix','quiver','fortune','necklace'].filter(k=>inv[k]);
+ const owned=['sword','chrysalis','crest','lamp','bow','boom','bomb','rod','oca','shield','aegis','boots','fins','map','talisman','phoenix','quiver','fortune','necklace'].filter(k=>inv[k]);
  X.textAlign='left';X.font='bold 12px system-ui';
  if(!owned.length){X.fillStyle='#b9a9c9';X.fillText('Only a rusty blade so far. Free villagers and open chests.',80,120)}
  owned.forEach((k,i)=>{const x=56+(i%3)*178,y=96+fl(i/3)*30;const hid=RELIC_DESC[k];r2(x,y,170,26,hid?'#2a2a4a':'#2a1a3e');drawIcon(k,x+14,y+13);X.fillStyle=hid?'#bfe8ff':'#f6d2ff';X.fillText(k==='necklace'?'Starwell Necklace':IT[k],x+30,y+17);const lv=inv[k+'Level'];if(lv>1){X.fillStyle='#9fffe0';X.fillText('Lv'+lv,x+142,y+17)}});
