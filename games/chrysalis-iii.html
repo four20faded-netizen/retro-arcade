@@ -30,7 +30,15 @@ p{margin:6px 12px;text-align:center;color:#c8b4da}
 #cabinetStage canvas{width:min(100%,960px,calc((100vh - 150px)*4/3));max-width:960px;min-width:0;}
 @media(max-width:760px){#cabinetStage{grid-template-columns:48px minmax(0,1fr) 48px;gap:4px;padding:4px}.sidePlaque{padding:5px 2px;gap:8px}.sidePlaque strong{font-size:10px}.sidePlaque em{font-size:17px}.sidePlaque small{font-size:7px}#cabinetFoot{font-size:8px}}
 @media(max-width:420px){.sidePlaque small{display:none}.sidePlaque{gap:6px}}
-</style><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+</style><style id="plaqueFix">
+.sidePlaque strong,.sidePlaque em,.sidePlaque small{writing-mode:horizontal-tb!important;transform:none!important}
+.sidePlaque strong{font-size:14px;letter-spacing:.06em;max-width:100%;overflow-wrap:anywhere}
+.sidePlaque em{font-size:21px;letter-spacing:.02em}
+.sidePlaque small{line-height:1.8}
+@media(max-width:760px){.sidePlaque strong,.sidePlaque em{writing-mode:vertical-rl!important;text-orientation:upright;letter-spacing:0;line-height:1}
+ .sidePlaque strong{font-size:11px}.sidePlaque em{font-size:15px}.sidePlaque small{display:none}}
+</style>
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){});</script>
 </head><body>
 <div id="toolbar">
