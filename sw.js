@@ -1,5 +1,5 @@
 /* Retro Arcade offline cache. Bump VERSION whenever you add or change a game. */
-const VERSION='arcade-v6';
+const VERSION='arcade-v7';
 const FILES=['./','index.html','manifest.webmanifest',
   'icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png',
   'games/chrysalis-iv.html','games/moth-court.html','games/hollowlight.html','games/chrysalis-iii.html','games/chrysalis-ii.html','games/ashgrind.html','games/scooterboy.html','games/hidden-hand.html','games/hidden-hand-undercroft.html',
@@ -10,11 +10,18 @@ self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url),font=/(^fonts\.(googleapis|gstatic)\.com|^cdn\.jsdelivr\.net)$/.test(u.hostname);
   if(u.origin!==location.origin&&!font)return;
-  /* serve from cache at once, refresh the copy in the background */
+  const page=r.mode==='navigate'||/\.(html|webmanifest|js)$/.test(u.pathname)||u.pathname.endsWith('/');
   e.respondWith(caches.open(VERSION).then(async c=>{
-    const hit=await c.match(r,{ignoreSearch:u.origin===location.origin});
+    const opts={ignoreSearch:u.origin===location.origin};
+    if(page){
+      /* pages: always try the newest copy first, fall back to the saved one when offline */
+      try{const res=await fetch(r,{cache:'no-cache'});if(res&&res.ok){c.put(r,res.clone());return res}}catch(err){}
+      return (await c.match(r,opts))||(r.mode==='navigate'?c.match('index.html'):Response.error());
+    }
+    /* images and fonts: saved copy at once, refreshed in the background */
+    const hit=await c.match(r,opts);
     const net=fetch(r).then(res=>{if(res&&(res.ok||res.type==='opaque'))c.put(r,res.clone());return res}).catch(()=>null);
     if(hit){e.waitUntil(net);return hit}
-    const res=await net;return res||(r.mode==='navigate'?c.match('index.html'):Response.error());
+    return (await net)||Response.error();
   }));
 });
