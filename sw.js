@@ -1,9 +1,9 @@
 /* Retro Arcade offline cache. Bump VERSION whenever you add or change a game. */
-const VERSION='arcade-v14';
+const VERSION='arcade-v15';
 const FILES=['./','index.html','manifest.webmanifest',
   'icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png',
-  'games/oath-of-the-nine.html','games/chrysalis-v.html','games/chrysalis-iv.html','games/moth-court.html','games/hollowlight.html','games/chrysalis-iii.html','games/chrysalis-ii.html','games/ashgrind.html','games/scooterboy.html','games/hidden-hand.html','games/hidden-hand-undercroft.html',
-  'covers/oath-of-the-nine.jpg','covers/chrysalis-v.jpg','covers/chrysalis-iv.jpg','covers/moth-court.jpg','covers/hollowlight.jpg','covers/chrysalis-iii.jpg','covers/chrysalis-ii.jpg','covers/ashgrind.jpg','covers/scooterboy.jpg','covers/hidden-hand.jpg','covers/hidden-hand-undercroft.jpg'];
+  'games/crash-test-goat.html','games/oath-of-the-nine.html','games/chrysalis-v.html','games/chrysalis-iv.html','games/moth-court.html','games/hollowlight.html','games/chrysalis-iii.html','games/chrysalis-ii.html','games/ashgrind.html','games/scooterboy.html','games/hidden-hand.html','games/hidden-hand-undercroft.html',
+  'covers/crash-test-goat.jpg','covers/oath-of-the-nine.jpg','covers/chrysalis-v.jpg','covers/chrysalis-iv.jpg','covers/moth-court.jpg','covers/hollowlight.jpg','covers/chrysalis-iii.jpg','covers/chrysalis-ii.jpg','covers/ashgrind.jpg','covers/scooterboy.jpg','covers/hidden-hand.jpg','covers/hidden-hand-undercroft.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
