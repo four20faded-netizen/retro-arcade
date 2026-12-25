@@ -1,5 +1,5 @@
 /* Retro Arcade offline cache. Bump VERSION whenever you add or change a game. */
-const VERSION='arcade-v17';
+const VERSION='arcade-v18';
 const FILES=['./','index.html','manifest.webmanifest',
   'icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png',
   'games/crash-test-goat.html','games/oath-of-the-nine.html','games/chrysalis-v.html','games/chrysalis-iv.html','games/moth-court.html','games/hollowlight.html','games/chrysalis-iii.html','games/chrysalis-ii.html','games/ashgrind.html','games/scooterboy.html','games/hidden-hand.html','games/hidden-hand-undercroft.html',
