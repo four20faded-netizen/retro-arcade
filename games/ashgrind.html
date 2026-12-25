@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script src="../phone.js"></script><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){});</script>
 </head><body>
 <!DOCTYPE html>
@@ -816,7 +816,15 @@ requestAnimationFrame(frame);
 </body>
 </html>
 
-<a id="ra-home" href="../index.html" aria-label="Back to Retro Arcade">◂ Arcade</a>
+
+<style id="phone-fit">
+canvas{box-sizing:border-box}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:600px){
+  html,body{overflow:hidden}canvas{width:min(114.28vh,100vw);width:min(114.28dvh,100vw);border:0}
+  #pad{position:fixed;inset:0;width:auto;max-width:none;margin:0;padding:0 max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none;z-index:2;box-sizing:border-box}
+  #pad .cl{pointer-events:auto}
+}
+</style><a id="ra-home" href="../index.html" aria-label="Back to Retro Arcade">◂ Arcade</a>
 <style>#ra-home{position:fixed;right:calc(8px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:2147483600;font:700 11px/1 system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:rgba(20,12,34,.78);border:1px solid rgba(255,95,210,.65);border-radius:8px;padding:7px 9px;text-decoration:none;opacity:.95;transition:opacity .6s}#ra-home.dim{opacity:.35}#ra-home:hover,#ra-home:focus-visible{opacity:1}body:has(#hhov) #ra-home{display:none}</style>
 <script>setTimeout(function(){var b=document.getElementById('ra-home');if(b)b.classList.add('dim')},4000);</script>
 </body></html>

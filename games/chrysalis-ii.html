@@ -14,7 +14,7 @@ p{margin:6px 12px;text-align:center}
 #dp{display:grid;grid-template:repeat(3,50px)/repeat(3,50px);gap:4px}
 #tc button{font:bold 18px system-ui;background:var(--fg);color:var(--bg);opacity:.75;border:0;border-radius:12px;touch-action:none}
 #ab{display:flex;gap:10px;align-items:center}#ab button{width:64px;height:64px;border-radius:50%}
-</style><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+</style><script src="../phone.js"></script><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){});</script>
 </head><body>
 <canvas id="c" width="640" height="480"></canvas>
@@ -226,7 +226,15 @@ for(const k in ht)delete ht[k];requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 document.querySelectorAll('#tc [data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();ini();if(!dn[k])ht[k]=1;dn[k]=1};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>dn[k]=0;b.oncontextmenu=e=>e.preventDefault()});
 C.onpointerdown=()=>{ini();if(state!='play'||D)ht.Enter=1};
-</script><a id="ra-home" href="../index.html" aria-label="Back to Retro Arcade">◂ Arcade</a>
+</script>
+<style id="phone-fit">
+canvas{box-sizing:border-box}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:600px){
+  html,body{overflow:hidden}p{display:none}canvas{width:min(133.33vh,100vw);width:min(133.33dvh,100vw);max-width:none;height:auto;border:0;border-radius:0;box-shadow:none;margin:0}
+  #tc{position:fixed;inset:0;width:auto;max-width:none;margin:0;padding:0 max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none;z-index:2;box-sizing:border-box}
+  #tc>*{pointer-events:auto}
+}
+</style><a id="ra-home" href="../index.html" aria-label="Back to Retro Arcade">◂ Arcade</a>
 <style>#ra-home{position:fixed;right:calc(8px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:2147483600;font:700 11px/1 system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:rgba(20,12,34,.78);border:1px solid rgba(255,95,210,.65);border-radius:8px;padding:7px 9px;text-decoration:none;opacity:.95;transition:opacity .6s}#ra-home.dim{opacity:.35}#ra-home:hover,#ra-home:focus-visible{opacity:1}body:has(#hhov) #ra-home{display:none}</style>
 <script>setTimeout(function(){var b=document.getElementById('ra-home');if(b)b.classList.add('dim')},4000);</script>
 </body></html>
