@@ -9,7 +9,10 @@ html,body{margin:0;height:100%;background:#14161c;overflow:hidden;font-family:"C
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
 canvas{display:block;width:min(100vw,160vh);height:auto;background:#000;box-shadow:0 0 40px #000}
 #touch{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:14px;pointer-events:none}
-.pad{display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,62px);gap:6px}
+#joy{--d:min(136px,calc(100vw - 232px));position:relative;width:var(--d);height:var(--d);box-sizing:border-box;border-radius:50%;background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.45);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#joy::before{content:"";position:absolute;inset:-14px;border-radius:50%}
+#knob{position:absolute;left:25%;top:25%;width:50%;height:50%;box-sizing:border-box;border-radius:50%;background:rgba(255,255,255,.42);border:2px solid rgba(255,255,255,.75);pointer-events:none}
+#joy.on #knob{background:rgba(255,210,80,.7)}
 .rpad{display:flex;gap:8px;align-items:flex-end}
 .col{display:flex;flex-direction:column;gap:6px}
 .tb{pointer-events:auto;border-radius:14px;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);color:#fff;font:bold 22px sans-serif;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -23,10 +26,7 @@ canvas{display:block;width:min(100vw,160vh);height:auto;background:#000;box-shad
 <body>
 <div id="wrap"><canvas id="c" width="960" height="600"></canvas></div>
 <div id="touch">
-  <div class="pad">
-    <div></div><div class="tb" data-k="up">▲</div><div></div>
-    <div class="tb" data-k="left">◀</div><div class="tb" data-k="down">▼</div><div class="tb" data-k="right">▶</div>
-  </div>
+  <div id="joy" aria-label="Joystick: steer, speed up and brake"><div id="knob"></div></div>
   <div class="rpad">
     <div class="col">
       <div class="tb sm" data-k="barspin">TRICK 1</div>
@@ -229,8 +229,29 @@ function pollPad(){
 }
 function syncInput(){for(const a in K)K[a]=(KK[a]||KP[a]||KT[a])?1:0;}
 const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+const phone=isTouch&&matchMedia('(pointer:coarse)').matches;
+// on-screen joystick: x steers (-1..1), y sets speed (-1 = flat out, 1 = full brake)
+const JOY={x:0,y:0,id:null},joyEl=document.getElementById('joy'),knobEl=document.getElementById('knob'),touchEl=document.getElementById('touch');
+function joyMove(e){
+  const r=joyEl.getBoundingClientRect(),R=r.width*.4;
+  let x=(e.clientX-r.left-r.width/2)/R,y=(e.clientY-r.top-r.height/2)/R;
+  const m=Math.hypot(x,y);if(m>1){x/=m;y/=m;}
+  knobEl.style.transform='translate('+(x*R).toFixed(1)+'px,'+(y*R).toFixed(1)+'px)';
+  const ax=v=>Math.sign(v)*clamp((Math.abs(v)-.18)/.52,0,1);JOY.x=ax(x);JOY.y=ax(y);
+}
+function joyOff(){JOY.x=JOY.y=0;JOY.id=null;knobEl.style.transform='';joyEl.classList.remove('on');}
+// the menus are tapped directly, so the touch controls only show while riding
+let touchShown=false;
+function showTouch(){
+  const on=isTouch&&S!=='title'&&S!=='select'&&!ctrl;if(on===touchShown)return;
+  touchShown=on;touchEl.style.display=on?'flex':'none';
+  if(!on){joyOff();for(const a in KT)KT[a]=0;document.querySelectorAll('.tb').forEach(b=>b.classList.remove('on'));}
+}
 if(isTouch){
-  document.getElementById('touch').style.display='flex';
+  joyEl.addEventListener('pointerdown',e=>{e.preventDefault();au();if(JOY.id!==null)return;JOY.id=e.pointerId;try{joyEl.setPointerCapture(e.pointerId);}catch(_){}joyEl.classList.add('on');joyMove(e);press('Touch',null);});
+  joyEl.addEventListener('pointermove',e=>{if(e.pointerId===JOY.id)joyMove(e);});
+  for(const t of ['pointerup','pointercancel','lostpointercapture'])joyEl.addEventListener(t,e=>{if(e.pointerId===JOY.id)joyOff();});
+  addEventListener('blur',joyOff);
   document.querySelectorAll('.tb').forEach(b=>{
     const k=b.dataset.k;
     b.addEventListener('pointerdown',e=>{e.preventDefault();au();KT[k]=1;b.classList.add('on');if(ctrl){ctrl=null;return;}press('Touch',k);});
@@ -495,11 +516,12 @@ function gameOver(msg){S='over';T=1.2;report={msg};musicOn=false;SFX.sad();saveB
 function movePlayer(dt){
   const p=pl;
   const sp=stat('spd');let tgt=K.up?310*sp:K.down?70:160*(.6+.4*sp);
+  if(!K.up&&!K.down&&JOY.y)tgt+=((JOY.y<0?310*sp:70)-tgt)*Math.abs(JOY.y);
   const grass=L.mode==='street'&&(p.x<-82||p.x>236)&&p.z<=0;
   if(grass)tgt=Math.min(tgt,140);
   const a=tgt>p.v?220*(.8+.2*sp):380;
   p.v+=Math.sign(tgt-p.v)*Math.min(Math.abs(tgt-p.v),a*dt);
-  p.vx=(K.right?1:0)-(K.left?1:0);
+  p.vx=(K.right?1:0)-(K.left?1:0)||JOY.x;
   p.x=clamp(p.x+p.vx*215*stat('hdl')*dt,-168,225);
   if(G.char==='skate'&&p.z<=0&&p.x>-82&&p.x<-28){const j=Math.floor(p.y/40);if(j!==p.joint){p.joint=j;noise(.03,.1,2600);}}
   p.y+=p.v*dt;
@@ -934,7 +956,7 @@ function drawRider(p){
   const base=ch==='bike'?P(p.x,p.y-2,z+12):P(p.x,p.y-3,z+3);
   const hip=[base[0]+lean*.5,base[1]-20-tuck*.6],sh=[base[0]+lean+(ch==='bike'?5:0),base[1]-(ch==='bike'?35:38)-tuck*.5],hd=[sh[0]+1,sh[1]-9];
   if(tucked){const k1=[base[0]+4,base[1]-tuck],k2=[base[0]-6,base[1]-tuck+2];line(k1,hip,C.pants,5);line(k2,hip,shade(C.pants,.85),5);circ(k1[0],k1[1],3,'#fff');circ(k2[0],k2[1],3,'#fff');}
-  else{const kick=K.up&&!air&&ch!=='bike'?Math.sin(p.anim*2)*7:0;line([feet[0][0],feet[0][1]-1],hip,C.pants,5);line([feet[1][0]+kick,feet[1][1]-Math.abs(kick)*.4],hip,shade(C.pants,.85),5);}
+  else{const kick=(K.up||JOY.y<-.4)&&!air&&ch!=='bike'?Math.sin(p.anim*2)*7:0;line([feet[0][0],feet[0][1]-1],hip,C.pants,5);line([feet[1][0]+kick,feet[1][1]-Math.abs(kick)*.4],hip,shade(C.pants,.85),5);}
   ctx.strokeStyle=C.top;ctx.lineWidth=11;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(hip[0],hip[1]);ctx.lineTo(sh[0],sh[1]+3);ctx.stroke();
   ctx.strokeStyle=C.top2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(hip[0]+3,hip[1]);ctx.lineTo(sh[0]+3,sh[1]+4);ctx.stroke();ctx.lineCap='butt';
   if(hb){
@@ -1199,7 +1221,7 @@ function drawTitle(){
   ctx.restore();
   txt('Deliver packages on Maple Run. Pull tricks. Keep your subscribers.',W/2,218,17,'#cfe','center');
   panel(200,245,560,228);
-  const L2=[[keyName(BIND.left[0])+' '+keyName(BIND.right[0])+' / '+keyName(BIND.left[1])+' '+keyName(BIND.right[1]),'steer'],[keyName(BIND.up[0])+' '+keyName(BIND.down[0])+' / '+keyName(BIND.up[1])+' '+keyName(BIND.down[1]),'speed up / brake'],[bindLabel('throw'),'throw a package (to the left)'],[bindLabel('jump'),'jump'],[keyName(BIND.barspin[0])+' / '+keyName(BIND.tailwhip[0]),'trick 1 / trick 2'],[bindLabel('pause'),'pause    M  mute']];
+  const L2=phone?[['STICK LEFT / RIGHT','steer'],['STICK UP / DOWN','speed up / brake'],['THROW','throw a package (to the left)'],['JUMP','jump'],['TRICK 1 / TRICK 2','tricks in the air']]:[[keyName(BIND.left[0])+' '+keyName(BIND.right[0])+' / '+keyName(BIND.left[1])+' '+keyName(BIND.right[1]),'steer'],[keyName(BIND.up[0])+' '+keyName(BIND.down[0])+' / '+keyName(BIND.up[1])+' '+keyName(BIND.down[1]),'speed up / brake'],[bindLabel('throw'),'throw a package (to the left)'],[bindLabel('jump'),'jump'],[keyName(BIND.barspin[0])+' / '+keyName(BIND.tailwhip[0]),'trick 1 / trick 2'],[bindLabel('pause'),'pause    M  mute']];
   L2.forEach((r,i)=>{txt(r[0],225,280+i*32,17,'#ffd23f');txt(r[1],440,280+i*32,16,'#fff');});
   if(Math.floor(t*2)%2===0)txt(isTouch?'TAP TO CHOOSE YOUR RIDE':'PRESS ENTER: CHOOSE YOUR RIDE',W/2,508,24,'#fff','center');
   button(TBTN,'CONTROLS  (O)');
@@ -1242,7 +1264,7 @@ function drawSelect(){
   ctx.fillStyle=sr?'#ffd23f':'rgba(255,210,63,.22)';ctx.fillRect(STARTR.x,STARTR.y,STARTR.w,STARTR.h);ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.strokeRect(STARTR.x,STARTR.y,STARTR.w,STARTR.h);
   ctx.font='bold 20px "Courier New",monospace';ctx.textAlign='center';ctx.fillStyle=sr?'#111':'#fff';ctx.fillText('START  >',W/2,STARTR.y+27);ctx.textAlign='left';
   if(sel.mt>0)txt(sel.msg,W/2,563,15,'#ff8','center');
-  txt('←/→ pick a rider   ↑/↓ select   ENTER buy / start   ESC back',W/2,588,13,'#bbb','center');
+  txt(phone?'Tap a rider to pick   Tap UPGRADE to buy   Tap START to ride':'←/→ pick a rider   ↑/↓ select   ENTER buy / start   ESC back',W/2,588,13,'#bbb','center');
 }
 function drawControls(){
   ctx.fillStyle='rgba(6,8,20,.78)';ctx.fillRect(0,0,W,H);
@@ -1312,7 +1334,7 @@ function frame(now){
 }
 function frameInner(now){
   let dt=Math.min(.033,(now-last)/1000);last=now;
-  pollPad();syncInput();
+  pollPad();syncInput();showTouch();
   if(paused||ctrl)dt=0;
   if(T>0)T-=dt;
   if(flash>0)flash-=dt;
