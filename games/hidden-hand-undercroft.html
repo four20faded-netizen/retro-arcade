@@ -331,69 +331,154 @@ const CABALS=[
 {id:'tartaria',n:'The Tartarian Restoration',ab:'+3 on attacks against Occult groups.',goal:'Control 5 Occult groups.'}
 ];
 const CM=Object.fromEntries(CABALS.map(c=>[c.id,c]));
-/* ---------- sound ---------- */
-const SND={on:true,music:false,ctx:null};
-try{const v=JSON.parse(localStorage.getItem('hh-sound'));if(v){SND.on=v.on!==false;SND.music=!!v.music}}catch(_){}
-const sndSave=()=>{try{localStorage.setItem('hh-sound',JSON.stringify({on:SND.on,music:SND.music}))}catch(_){}};
+/* ================= audio engine: soundtrack + effects ================= */
+const SND={on:true,music:true,ctx:null,track:null,want:null,lead:'news'};
+try{const v=JSON.parse(localStorage.getItem('hh-rpg-sound'));if(v){SND.on=v.on!==false;SND.music=v.music!==false}}catch(_){}
+const sndSave=()=>{try{localStorage.setItem('hh-rpg-sound',JSON.stringify({on:SND.on,music:SND.music}))}catch(_){}};
+function impulse(c,sec,decay){const len=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}return b}
 function ac(){
-  if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
-    try{const c=new C();SND.ctx=c;SND.master=c.createGain();SND.master.gain.value=.55;
-      const comp=c.createDynamicsCompressor();SND.master.connect(comp);comp.connect(c.destination);
-      SND.sfx=c.createGain();SND.sfx.connect(SND.master);
-      const dl=c.createDelay(),fb=c.createGain(),wet=c.createGain();dl.delayTime.value=.19;fb.gain.value=.28;wet.gain.value=.18;
-      SND.sfx.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(SND.master);
-      SND.mus=c.createGain();SND.mus.gain.value=.5;SND.mus.connect(SND.master);SND.mus.connect(dl);
-      const len=c.sampleRate,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;SND.nb=b;
+  if(!SND.ctx){const Cx=window.AudioContext||window.webkitAudioContext;if(!Cx)return null;
+    try{const c=new Cx();SND.ctx=c;
+      const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.2;comp.connect(c.destination);
+      SND.master=c.createGain();SND.master.gain.value=.75;SND.master.connect(comp);
+      SND.verb=c.createConvolver();SND.verb.buffer=impulse(c,2.8,3);SND.verb.connect(SND.master);
+      SND.sfx=c.createGain();SND.sfx.gain.value=.9;SND.sfx.connect(SND.master);
+      const sv=c.createGain();sv.gain.value=.3;SND.sfx.connect(sv);sv.connect(SND.verb);
+      SND.musOut=c.createGain();SND.musOut.gain.value=0;SND.musOut.connect(SND.master);
+      SND.duck=c.createGain();SND.duck.connect(SND.musOut);
+      SND.mus=c.createGain();SND.mus.gain.value=.5;SND.mus.connect(SND.duck);
+      const mv=c.createGain();mv.gain.value=.24;SND.mus.connect(mv);mv.connect(SND.verb);
+      const len=c.sampleRate*2,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;SND.nb=b;
     }catch(_){return null}}
   if(SND.ctx.state==='suspended')SND.ctx.resume().catch(()=>{});
   return SND.ctx;
 }
-function tone(f,t0,d,{type='square',vol=.12,slide=0,attack=.005,vib=0,dest}={}){
-  const c=SND.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);
-  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t0+d);
-  if(vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=6;lg.gain.value=vib;l.connect(lg);lg.connect(o.frequency);l.start(t0);l.stop(t0+d+.05)}
-  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+attack);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
-  o.connect(g);g.connect(dest||SND.sfx);o.start(t0);o.stop(t0+d+.05);
+function route(dest,pan){const c=SND.ctx,d=dest||SND.sfx;if(!pan||!c.createStereoPanner)return d;const p=c.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));p.connect(d);return p}
+function tone(f,t0,d,{type='square',vol=.12,slide=0,attack=.005,vib=0,dest,pan=0,lp=0,lpTo=0,detune=0}={}){
+  const c=SND.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(detune)o.detune.value=detune;
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,f*slide),t0+d);
+  if(vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.5;lg.gain.value=vib;l.connect(lg);lg.connect(o.frequency);l.start(t0);l.stop(t0+d+.05)}
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+attack);g.gain.exponentialRampToValueAtTime(.0001,t0+Math.max(d,attack+.01));
+  let n=o;if(lp){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(lp,t0);if(lpTo)fl.frequency.exponentialRampToValueAtTime(lpTo,t0+Math.min(d,.35));fl.Q.value=2;o.connect(fl);n=fl}
+  n.connect(g);g.connect(route(dest,pan));o.start(t0);o.stop(t0+d+.05);
 }
-function noise(t0,d,{vol=.2,f=2000,q=1,sweep=0,dest}={}){
-  const c=SND.ctx,s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();s.buffer=SND.nb;bp.type='bandpass';bp.frequency.setValueAtTime(f,t0);bp.Q.value=q;
-  if(sweep)bp.frequency.exponentialRampToValueAtTime(f*sweep,t0+d);
-  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(bp);bp.connect(g);g.connect(dest||SND.sfx);s.start(t0,Math.random()*.5);s.stop(t0+d+.05);
+function noise(t0,d,{vol=.2,f=2000,q=1,sweep=0,dest,type='bandpass',pan=0,attack=0}={}){
+  const c=SND.ctx,s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();s.buffer=SND.nb;bp.type=type;bp.frequency.setValueAtTime(f,t0);bp.Q.value=q;
+  if(sweep)bp.frequency.exponentialRampToValueAtTime(Math.max(30,f*sweep),t0+d);
+  if(attack){g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+attack)}else g.gain.setValueAtTime(vol,t0);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+d);s.connect(bp);bp.connect(g);g.connect(route(dest,pan));s.start(t0,Math.random()*1.4);s.stop(t0+d+.05);
 }
 const N=n=>440*2**((n-69)/12);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function bell(f,t,d,vol,o={}){[[1,1],[2.76,.45],[5.4,.22],[8.93,.1]].forEach(([m,v])=>tone(f*m,t,d/m**.35,{type:'sine',vol:vol*v,attack:.002,...o}))}
+function brass(ns,t,d,vol,o={}){ns.forEach(n=>{tone(N(n),t,d,{type:'sawtooth',vol,attack:.03,lp:300,lpTo:2600,detune:-6,...o});tone(N(n),t,d,{type:'sawtooth',vol:vol*.7,attack:.03,lp:300,lpTo:2600,detune:7,...o})})}
+function choir(ns,t,d,vol,o={}){ns.forEach(n=>[-9,0,9].forEach(dt=>tone(N(n),t,d,{type:'triangle',vol:vol/3,attack:d*.3,detune:dt,vib:3,...o})))}
+function duck(a=.35,d=.7){if(!SND.duck)return;const g=SND.duck.gain,t=SND.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(a,t);g.linearRampToValueAtTime(1,t+d)}
+function thud(t,v=.4,pan=0){tone(120,t,.22,{type:'sine',vol:v,slide:.4,pan});noise(t,.12,{vol:v*.6,f:400,type:'lowpass',pan})}
+function creak(t,v=.06){tone(rnd(110,150),t,.7,{type:'sawtooth',vol:v,slide:1.7,vib:25,lp:900,attack:.08});tone(rnd(170,200),t+.25,.45,{type:'sawtooth',vol:v*.7,slide:.7,vib:30,lp:800,attack:.05})}
+
 const SFX={
-  click:t=>tone(1400,t,.035,{vol:.04}),
-  select:t=>{tone(N(76),t,.07,{vol:.06});tone(N(83),t+.06,.1,{vol:.06})},
+  click:t=>tone(1700,t,.03,{vol:.06,type:'triangle'}),
   tick:t=>tone(2200,t,.018,{vol:.025,type:'triangle'}),
-  flip:t=>{noise(t,.07,{vol:.18,f:4000,q:.8,sweep:.4});tone(500,t,.06,{type:'triangle',vol:.04,slide:2})},
-  shuffle:t=>{for(let i=0;i<6;i++)noise(t+i*.035,.035,{vol:.14,f:3500+Math.random()*2000,q:1})},
-  coin:t=>{tone(N(83),t,.07,{vol:.07});tone(N(88),t+.07,.3,{vol:.07})},
-  dice:t=>{for(let i=0;i<8;i++){const u=t+i*.055+Math.random()*.02;noise(u,.04,{vol:.3,f:1800+Math.random()*1500,q:3});tone(180+Math.random()*260,u,.03,{type:'triangle',vol:.05})}},
-  win:t=>{[72,76,79,84].forEach((n,i)=>tone(N(n),t+i*.075,.2,{vol:.08}));tone(N(48),t,.45,{type:'triangle',vol:.14})},
-  fail:t=>{tone(N(55),t,.2,{vol:.07,type:'sawtooth',slide:.7});tone(N(49),t+.18,.35,{vol:.07,type:'sawtooth',slide:.55})},
-  boom:t=>{noise(t,.8,{vol:.6,f:400,q:.6,sweep:.15});tone(110,t,.6,{type:'triangle',vol:.3,slide:.25});tone(N(84),t+.05,.15,{vol:.05,slide:.5})},
-  alarm:t=>{for(let i=0;i<3;i++){tone(N(81),t+i*.24,.11,{vol:.06});tone(N(76),t+i*.24+.12,.11,{vol:.06})}},
-  whoosh:t=>noise(t,.35,{vol:.16,f:500,q:.7,sweep:6}),
-  news:t=>{for(let i=0;i<7;i++)tone(1700+(i%2)*300,t+i*.05,.025,{vol:.035});tone(N(74),t+.4,.25,{vol:.06});tone(N(81),t+.52,.35,{vol:.06})},
-  hist:t=>{[57,64,69].forEach((n,i)=>{tone(N(n),t+i*.02,2.2,{type:'sine',vol:.13-i*.03,attack:.01});tone(N(n)*2.76,t+i*.02,.7,{type:'sine',vol:.02})})},
-  rumor:t=>{tone(N(72),t,1.6,{type:'sine',vol:.08,slide:1.5,vib:14,attack:.25});tone(N(66),t+.3,1.4,{type:'triangle',vol:.03,vib:9,attack:.3})},
-  fanfare:t=>{[60,64,67,72,67,72,76,79,84].forEach((n,i)=>tone(N(n),t+i*.11,i===8?.8:.2,{vol:.09}));[36,43,48].forEach((n,i)=>tone(N(n),t+i*.33,.4,{type:'triangle',vol:.15}))},
-  lose:t=>{[67,63,60,55,51].forEach((n,i)=>tone(N(n),t+i*.24,.38,{vol:.08,type:'triangle'}))}
+  select:t=>{tone(N(79),t,.06,{vol:.05});tone(N(86),t+.05,.1,{vol:.05})},
+  flip:t=>{noise(t,.09,{vol:.22,f:3500,q:.7,sweep:.35});tone(420,t,.07,{type:'triangle',vol:.05,slide:2.2})},
+  shuffle:t=>{for(let i=0;i<9;i++)noise(t+i*.032,.03,{vol:.16,f:rnd(3000,5500),q:1,pan:rnd(-.4,.4)})},
+  step:t=>{for(let i=0;i<2;i++){const u=t+i*.19,p=i?.15:-.15;tone(72,u,.09,{type:'sine',vol:.2,slide:.6,pan:p});noise(u,.07,{vol:.12,f:260,type:'lowpass',pan:p});noise(u+.01,.05,{vol:.04,f:3200,q:2,pan:p})}},
+  door:t=>{creak(t);thud(t+.6,.3)},
+  dice:t=>{let a=0,dt=.075;for(let i=0;i<10;i++){const u=t+a,v=.62*(1-i/13),p=rnd(-.3,.3);noise(u,.028,{vol:v,f:rnd(1800,4500),q:4,pan:p});tone(rnd(320,800),u,.025,{type:'square',vol:v*.09,pan:p});a+=dt;dt*=.8}},
+  hit:t=>{noise(t,.13,{vol:.32,f:1300,q:.8,sweep:4,pan:.3});tone(115,t+.04,.2,{type:'sine',vol:.38,slide:.45,pan:.3});noise(t+.04,.1,{vol:.25,f:520,type:'lowpass',pan:.3})},
+  crit:t=>{SFX.hit(t);bell(N(86),t+.05,1.3,.07,{pan:.3});tone(55,t+.05,.6,{type:'sine',vol:.45,slide:.4});noise(t+.05,.5,{vol:.25,f:700,q:.6,sweep:.2});duck(.3,.9)},
+  miss:t=>{noise(t,.3,{vol:.34,f:700,q:.7,sweep:5,pan:.2});tone(300,t+.02,.18,{type:'triangle',vol:.08,slide:1.6})},
+  hurt:t=>{tone(95,t,.28,{type:'sine',vol:.45,slide:.45,pan:-.35});noise(t,.16,{vol:.3,f:650,type:'lowpass',pan:-.35});tone(240,t+.02,.2,{type:'sawtooth',vol:.07,slide:.55,lp:1300,pan:-.35});duck(.55,.5)},
+  chop:t=>{noise(t,.12,{vol:.28,f:1100,q:.8,sweep:3,pan:-.3});tone(140,t+.04,.16,{type:'sine',vol:.3,slide:.5,pan:-.3})},
+  kill:t=>{noise(t,.8,{vol:.5,f:600,q:.6,sweep:.15});tone(160,t,.7,{type:'triangle',vol:.28,slide:.2});[79,74,70,62].forEach((n,i)=>tone(N(n),t+.08+i*.07,.12,{vol:.05,pan:.3}));duck(.3,1)},
+  boom:t=>{noise(t,.9,{vol:.6,f:400,q:.6,sweep:.15});tone(100,t,.7,{type:'triangle',vol:.32,slide:.25});noise(t+.05,.4,{vol:.15,f:3000,q:.5,sweep:.3});duck(.35,.8)},
+  win:t=>{[72,76,79,84].forEach((n,i)=>tone(N(n),t+i*.07,.22,{vol:.07}));tone(N(48),t,.45,{type:'triangle',vol:.14})},
+  fail:t=>{tone(N(55),t,.22,{vol:.06,type:'sawtooth',slide:.7,lp:1800});tone(N(49),t+.18,.38,{vol:.06,type:'sawtooth',slide:.55,lp:1400})},
+  charm:t=>{[67,71,74,79,83].forEach((n,i)=>tone(N(n),t+i*.08,.8,{type:'sine',vol:.07,attack:.02}));bell(N(91),t+.42,1.2,.05);choir([55,62,67],t,1.4,.06)},
+  zap:t=>{for(let i=0;i<22;i++)tone(rnd(700,3200),t+i*.02,.03,{type:'square',vol:.045,pan:rnd(-.6,.6)});noise(t,.5,{vol:.22,f:5000,q:.5,type:'highpass'});tone(65,t,.45,{type:'sawtooth',vol:.14,slide:.5,lp:700});duck(.4,.7)},
+  heal:t=>{[72,76,79,84,88,91].forEach((n,i)=>tone(N(n),t+i*.06,.9,{type:'sine',vol:.05,attack:.01}));noise(t,1.1,{vol:.05,f:9000,q:.4,type:'highpass',attack:.3});choir([60,64,67],t,1.3,.05)},
+  hex:t=>{tone(N(46),t,1.2,{type:'sawtooth',vol:.07,lp:600,vib:6,attack:.2});tone(N(47),t,1.2,{type:'sawtooth',vol:.07,lp:600,vib:7,attack:.2});bell(N(58),t+.1,1.5,.05);tone(N(82),t+.2,.8,{type:'sine',vol:.03,slide:.5,vib:20})},
+  drain:t=>{tone(900,t,.6,{type:'sine',vol:.06,slide:.2,vib:15});tone(N(46),t,.6,{type:'sawtooth',vol:.06,lp:500});[60,64,67,72].forEach((n,i)=>tone(N(n),t+.5+i*.05,.5,{type:'sine',vol:.04}))},
+  ward:t=>{tone(200,t,.5,{type:'triangle',vol:.1,slide:4});noise(t,.5,{vol:.08,f:1500,q:2,sweep:5});bell(N(91),t+.35,1,.05);bell(N(86),t+.38,1,.04)},
+  smite:t=>{bell(N(64),t,2,.15);bell(N(71),t+.02,2,.07);choir([52,59,64,68],t,1.6,.09);noise(t,.3,{vol:.2,f:2500,q:.5,sweep:.3});duck(.3,1.2)},
+  surge:t=>{for(let i=0;i<8;i++)noise(t+i*.05,.05,{vol:.12+i*.02,f:1800,q:.7});tone(110,t,.5,{type:'sawtooth',vol:.08,slide:3,lp:800,lpTo:3000});brass([57,64,69],t+.42,.4,.04)},
+  wave:t=>{noise(t,1,{vol:.3,f:200,q:.8,sweep:7,type:'lowpass',attack:.35});noise(t+.5,.7,{vol:.2,f:1500,q:.5,sweep:.2});tone(55,t,1,{type:'sine',vol:.3,slide:.6,attack:.2})},
+  jeer:t=>{[[62,.2],[61,.2],[57,.5]].reduce((u,[n,d])=>{tone(N(n),u,d,{type:'sawtooth',vol:.06,slide:.95,lp:1600,vib:14,attack:.02});return u+d},t)},
+  gulp:t=>{for(let i=0;i<3;i++)tone(260+i*110,t+i*.11,.08,{type:'sine',vol:.14,slide:1.9});tone(N(84),t+.4,.3,{type:'sine',vol:.04})},
+  coin:t=>{tone(N(88),t,.08,{vol:.09});tone(N(93),t+.07,.35,{vol:.09});tone(N(100),t+.11,.25,{type:'sine',vol:.05})},
+  chest:t=>{creak(t,.07);thud(t+.55,.25);SFX.coin(t+.75);tone(N(96),t+.95,.4,{type:'sine',vol:.03})},
+  trap:t=>{noise(t,.04,{vol:.3,f:5000,q:2});tone(N(55),t+.02,.55,{type:'sawtooth',vol:.1,slide:.85,lp:2400});SFX.hurt(t+.12)},
+  campfire:t=>{for(let i=0;i<14;i++)noise(t+rnd(0,1.4),.03,{vol:rnd(.1,.28),f:rnd(1500,4000),q:3,pan:rnd(-.4,.4)});noise(t,1.6,{vol:.08,f:300,type:'lowpass',attack:.4});[60,64,67,72].forEach((n,i)=>tone(N(n),t+.2+i*.18,1.2,{type:'triangle',vol:.045,attack:.04}))},
+  heart:t=>{tone(58,t,.14,{type:'sine',vol:.55,slide:.6});tone(52,t+.2,.18,{type:'sine',vol:.45,slide:.6});noise(t,.1,{vol:.1,f:200,type:'lowpass'})},
+  battle:t=>{tone(55,t,.4,{type:'sine',vol:.5,slide:.4});noise(t,.25,{vol:.35,f:1600,q:.7});brass([57,60,64],t+.02,.5,.05);brass([56,60,63],t+.3,.7,.05);duck(.25,1.2)},
+  bossin:t=>{bell(N(33),t,3.5,.25);bell(N(40),t+.05,3.5,.1);tone(41,t,2.5,{type:'sawtooth',vol:.12,slide:1.5,lp:200,lpTo:1200,attack:.4});noise(t,1.5,{vol:.35,f:300,q:.5,sweep:.2});choir([40,47,52,55],t+.3,2.5,.08);duck(.15,2.5)},
+  levelup:t=>{[60,64,67,72,76,79,84].forEach((n,i)=>tone(N(n),t+i*.07,.3,{vol:.06}));brass([60,64,67,72],t+.5,1,.045);bell(N(96),t+.55,1.5,.05);tone(N(36),t+.5,1,{type:'triangle',vol:.18});duck(.2,2)},
+  fanfare:t=>{brass([60,64,67],t,.18,.04);brass([60,64,67],t+.2,.18,.04);brass([62,65,69],t+.4,.18,.04);brass([64,67,72],t+.6,1.2,.05);[72,76,79,84].forEach((n,i)=>tone(N(n),t+.6+i*.06,.6,{vol:.045}));[36,43,48].forEach((n,i)=>tone(N(n),t+i*.3,.5,{type:'triangle',vol:.16}));bell(N(96),t+.62,1.5,.05);duck(.2,2.2)},
+  lose:t=>{[67,63,60,55,51,48].forEach((n,i)=>tone(N(n),t+i*.3,.6,{vol:.06,type:'triangle'}));choir([43,46,50],t,3,.08);bell(N(36),t+1.6,3,.12)},
+  alarm:t=>SFX.battle(t),
+  whoosh:t=>noise(t,.35,{vol:.3,f:500,q:.7,sweep:6}),
+  news:t=>{for(let i=0;i<7;i++)tone(1700+(i%2)*300,t+i*.05,.025,{vol:.035});brass([62,66,69],t+.4,.3,.03);brass([69,73,76],t+.65,.6,.035)},
+  hist:t=>{[57,64,69].forEach((n,i)=>{tone(N(n),t+i*.02,2.2,{type:'sine',vol:.12-i*.03,attack:.01});tone(N(n)*2.76,t+i*.02,.7,{type:'sine',vol:.02})});choir([45,52,57],t+.1,2,.05)},
+  rumor:t=>{tone(N(72),t,1.8,{type:'sine',vol:.08,slide:1.5,vib:14,attack:.25});tone(N(66),t+.3,1.5,{type:'triangle',vol:.04,vib:9,attack:.3});noise(t,1.6,{vol:.05,f:3000,q:8,sweep:.3,attack:.4})}
 };
-function sfx(name,delay=0){if(!SND.on||!SND.ctx)return;const c=ac();if(!c)return;try{SFX[name](c.currentTime+.01+delay)}catch(_){}}
-const SCALES={news:[62,65,69,72,74,77,81],hist:[57,60,64,67,69,72,76],rumor:[60,62,64,66,68,70,72]};
-const BASS={news:[38,38,41,36],hist:[45,43,41,40],rumor:[36,38,40,42]};
-let mStep=0,mNext=0,mTimer=null;
-function mTick(){const c=SND.ctx;if(!c)return;if(mNext<c.currentTime)mNext=c.currentTime+.05;
-  while(mNext<c.currentTime+.25){const s=mStep,t=mNext,k=(live()&&S.ev!=null&&EVENTS[S.ev].k)||'news',sc=SCALES[k],bs=BASS[k],bar=(s>>4)%4,st=s%16,tempo=k==='hist'?.17:.15;
-    if(st%4===0)tone(N(bs[bar]),t,.4,{type:'triangle',vol:.14,dest:SND.mus});
-    if(st%2===0){const pat=[0,2,4,2,1,3,5,3],n=sc[(pat[(st/2)%8]+bar)%sc.length];tone(N(n),t,.11,{type:k==='hist'?'triangle':'square',vol:k==='hist'?.05:.028,dest:SND.mus})}
-    if(st===6||st===14)noise(t,.03,{vol:.06,f:8000,q:.5,dest:SND.mus});
-    if(st===8)noise(t,.06,{vol:.05,f:1200,q:1,dest:SND.mus});
-    if(k==='rumor'&&st===0&&bar%2===0)tone(N(sc[6]+12),t,1.8,{type:'sine',vol:.025,dest:SND.mus,vib:10,attack:.3});
-    mStep++;mNext+=tempo}}
-function setMusic(on){SND.music=on;sndSave();clearInterval(mTimer);mTimer=null;if(on&&ac()){mNext=0;mTimer=setInterval(mTick,60)}}
+function sfx(name,delay=0){if(!SND.on||!SND.ctx)return;const c=ac();if(!c||!SFX[name])return;try{SFX[name](c.currentTime+.01+delay)}catch(_){}}
+
+/* ---------- soundtrack ---------- */
+const SC={aeo:[0,2,3,5,7,8,10],dor:[0,2,3,5,7,9,10],phr:[0,1,3,5,7,8,10],hm:[0,2,3,5,7,8,11],maj:[0,2,4,5,7,9,11]};
+const TR={
+  title:{bpm:82,root:50,sc:'dor',prog:[0,5,3,4,0,5,6,4],k:'x.......x.......',sn:'................',h:'..x...x...x...x.',bass:'x.......x...o...',pad:.05,arp:{step:4,pat:[0,1,2,3],w:'triangle',v:.035},lead:'triangle',dens:.5,amb:1},
+  vault:{bpm:92,root:45,sc:'aeo',prog:[0,5,2,6,0,3,4,4],k:'x.......x.......',sn:'....x.......x...',h:'..x...x...x...x.',bass:'x.....x.x...o...',pad:.04,arp:{step:2,pat:[0,1,2,1,3,2,1,2],w:'triangle',v:.025},dens:.55,amb:1},
+  catacombs:{bpm:106,root:47,sc:'dor',prog:[0,0,5,5,3,3,4,6],k:'x...x...x...x...',sn:'....x.......x...',h:'xxoxxxoxxxoxxxox',bass:'x.x.o.x.x.x.o.xo',bassW:'square',pad:.03,arp:{step:1,pat:[0,2,1,3,2,1,0,2],w:'square',v:.018,lp:2200},dens:.45,amb:1},
+  depths:{bpm:78,root:44,sc:'phr',prog:[0,1,0,6,0,1,3,1],k:'x.........x.....',sn:'............x...',h:'......x.......x.',bass:'x...........x...',pad:.06,drone:1,arp:{step:4,pat:[0,2,3,1],w:'sine',v:.03},dens:.4,amb:1,tom:1},
+  combat:{bpm:134,root:45,sc:'hm',prog:[0,0,5,5,3,3,4,4],k:'x...x...x...x.x.',sn:'....x.......x...',h:'x.x.x.x.x.x.x.xo',bass:'xxoxxxoxxxoxxxox',bassW:'sawtooth',pad:.025,stab:1,arp:{step:1,pat:[0,1,2,3,2,1,2,1],w:'square',v:.016,lp:2600},lead:'square',dens:.7,fill:1},
+  boss:{bpm:148,root:40,sc:'phr',prog:[0,1,0,1,5,6,4,1],k:'x.x.x..xx.x.x..x',sn:'....x.......x..x',h:'xoxoxoxoxoxoxoxo',bass:'xxxxoxxxxxxxoxxx',bassW:'sawtooth',pad:.03,stab:1,drone:1,arp:{step:1,pat:[0,1,2,3,4,3,2,1],w:'sawtooth',v:.012,lp:1800},lead:'sawtooth',dens:.75,fill:1}
+};
+const nt=(T,deg)=>T.root+SC[T.sc][((deg%7)+7)%7]+12*Math.floor(deg/7);
+function genLead(id,T){
+  const r=rng(hash('lead-'+id)),mk=()=>{const on=[];for(let s=0;s<16;s+=2){if(s===0||r()<T.dens)on.push({s,len:r()<.3?4:2,c:Math.floor(r()*5)-1})}return on};
+  const A=mk(),A2=mk(),B=mk(),B2=mk(),end=[{s:0,len:12,c:0}];
+  T.phr=[A,A2,A,B2,B,B2,A,end];
+}
+Object.entries(TR).forEach(([id,T])=>genLead(id,T));
+function kick(t,v=.5){tone(150,t,.32,{type:'sine',vol:v,slide:.28,dest:SND.mus});noise(t,.02,{vol:v*.3,f:3000,q:1,dest:SND.mus})}
+function snare(t,v=.22){noise(t,.17,{vol:v,f:1900,q:.7,dest:SND.mus});tone(185,t,.09,{type:'triangle',vol:v*.5,dest:SND.mus})}
+function hat(t,d=.03,v=.05){noise(t,d,{vol:v,f:8000,type:'highpass',dest:SND.mus,pan:.25})}
+function tom(t,f){tone(f,t,.28,{type:'sine',vol:.3,slide:.55,dest:SND.mus})}
+function mStep(t,s){
+  const T=TR[SND.track];if(!T)return;const bar=(s>>4)%8,st=s%16,sp=60/T.bpm/4,ch=T.prog[bar],M=SND.mus;
+  if(T.k[st]==='x')kick(t,T.bpm>120?.42:.36);
+  if(T.sn[st]==='x')snare(t);
+  if(T.h[st]==='x')hat(t);else if(T.h[st]==='o')hat(t,.14,.045);
+  if(T.fill&&bar===7&&st>=12)tom(t,[180,150,120,95][st-12]);
+  if(T.tom&&st===8&&bar%2)tom(t,90);
+  const b=T.bass[st];if(b!=='.'){const deg=ch+(b==='5'?4:0);tone(N(nt(T,deg)-12+(b==='o'?12:0)),t,sp*(T.bpm>120?.9:1.8),{type:T.bassW||'triangle',vol:T.bassW?.07:.17,lp:T.bassW?900:0,dest:M})}
+  if(st===0){
+    if(T.pad)[0,2,4].forEach(i=>{const f=N(nt(T,ch+i)+12);[-8,8].forEach(dt=>tone(f,t,sp*16,{type:'sawtooth',vol:T.pad,attack:sp*4,detune:dt,lp:900,dest:M}))});
+    if(T.drone)tone(N(T.root-12),t,sp*16.5,{type:'sawtooth',vol:.05,lp:300,attack:.5,dest:M});
+    if(T.stab&&bar%2===0)[0,2,4].forEach(i=>{const n=nt(T,ch+i)+12;tone(N(n),t,sp*3,{type:'sawtooth',vol:.03,lp:400,lpTo:3000,detune:-5,dest:M});tone(N(n),t,sp*3,{type:'sawtooth',vol:.03,lp:400,lpTo:3000,detune:6,dest:M})});
+    if(T.amb&&Math.random()<.6){const u=t+Math.random()*sp*14;tone(rnd(1300,2300),u,.14,{type:'sine',vol:.045,slide:.45,dest:M,pan:rnd(-.8,.8)});if(Math.random()<.4)noise(u,sp*12,{vol:.025,f:rnd(200,500),type:'lowpass',dest:M,attack:sp*6})}
+  }
+  if(T.arp&&st%T.arp.step===0){const i=T.arp.pat[(st/T.arp.step)%T.arp.pat.length];tone(N(nt(T,ch+[0,2,4,7,9][i])+24),t,sp*T.arp.step*.9,{type:T.arp.w,vol:T.arp.v,lp:T.arp.lp||0,dest:M,pan:(st%4<2?-.3:.3)})}
+  const lw=T.lead||({hist:'triangle',news:'square',rumor:'sine'}[SND.lead]||'triangle');
+  for(const n of T.phr[bar])if(n.s===st){const deg=ch+[-1,0,2,4,7][n.c+1];tone(N(nt(T,deg)+24),t,sp*n.len*.95,{type:lw,vol:lw==='sine'?.07:lw==='triangle'?.06:.03,vib:lw==='sine'?7:3,lp:lw==='sawtooth'?2400:0,attack:.01,dest:M})}
+}
+let mTimer=null,mStepN=0,mNext=0;
+function fadeMus(v,dur){const c=SND.ctx;if(!c)return;const g=SND.musOut.gain,t=c.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v,t+dur)}
+function mTick(){
+  const c=SND.ctx;if(!c)return;
+  if(SND.want!==SND.track&&(!SND.track||mStepN%4===0)){
+    SND.track=SND.want;mStepN=0;mNext=c.currentTime+.08;
+    if(SND.track){const g=SND.musOut.gain,t=c.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(.15,t);g.linearRampToValueAtTime(1,t+.9)}else fadeMus(0,.8);
+  }
+  if(!SND.track)return;
+  if(mNext<c.currentTime)mNext=c.currentTime+.05;
+  while(mNext<c.currentTime+.14){const T=TR[SND.track];mStep(mNext,mStepN);mStepN++;mNext+=60/T.bpm/4}
+}
+function setMusic(on){SND.music=on;sndSave();if(on&&ac()){if(!mTimer)mTimer=setInterval(mTick,25);SND.track=null}else{if(SND.ctx)fadeMus(0,.5);clearInterval(mTimer);mTimer=null;SND.track=null}}
+function wantMusic(name,leadKind){SND.want=name;if(leadKind)SND.lead=leadKind}
 let lastTick=0;const tickS=()=>{const n=performance.now();if(n-lastTick>45){lastTick=n;sfx('tick')}};
+
 /* ---------- pixel art ---------- */
 const SPR={
 rocket:[".....kk.....","....kbak....","....kbak....","...kbbaak...","...kbwcak...","...kbccak...","...kbaaak...","..kkbaaakk..",".kak.kak.kak","..k..kck..k.",".....cwc....","......c....."],
@@ -696,6 +781,10 @@ const EVENTS=[
 {k:'news',spr:'drop',h:'Water Summit Wraps in the Desert',d:'A UN water conference closes in Abu Dhabi.',e:'You and your companions heal fully. Peaceful foes +2 resistance.',now:'fullheal',res:{Peace:2}},
 {k:'news',spr:'monkey',h:'The Internet Mourns a Monkey',d:'Fans leave flowers for a famously lonely zoo monkey.',e:'Weird and Media foes are easier to talk round (Parley DC −3).',parley:{Weird:-3,Media:-3}},
 {k:'hist',y:'c. 1450',spr:'newspaper',h:'The Printing Press',d:'Movable-type printing spreads ideas faster than any ruler can stop them.',e:'Media foes +3 power.',pow:{Media:3}},
+{k:'hist',y:'1859',spr:'star',h:'The Carrington Event',d:'A huge solar storm paints auroras far from the poles, and telegraph lines spark and fail.',e:'Tech foes −2 power and −2 resistance. Weird foes +1 power.',pow:{Tech:-2,Weird:1},res:{Tech:-2}},
+{k:'hist',y:'1872',spr:'anchor',h:'The Mary Celeste Found Adrift',d:'A merchant ship is found sailing itself across the Atlantic, its crew gone without a trace.',e:'Weird foes +2 resistance. You salvage a fireworks rocket.',res:{Weird:2},now:'fire'},
+{k:'hist',y:'1908',spr:'globe',h:'The Tunguska Blast',d:'Something explodes over the Siberian forest and flattens around 80 million trees. Nobody agrees on what it was.',e:'Weird foes +2 power. Corporate foes −1 power.',pow:{Weird:2,Corp:-1}},
+{k:'hist',y:'1922',spr:'pyramid',h:'Tutankhamun’s Tomb Is Opened',d:'Archaeologists open a pharaoh’s sealed tomb, and talk of a curse soon follows.',e:'Occult foes +2 power. You find 30 gold in the antechamber.',pow:{Occ:2},now:'gold'},
 {k:'hist',y:'1912',spr:'ship',h:'The Titanic Sinks',d:'The “unsinkable” liner goes down on its maiden voyage.',e:'Corporate foes −2 resistance.',res:{Corp:-2}},
 {k:'hist',y:'1947',spr:'ufo',h:'Something Crashes Near Roswell',d:'The Army says it recovered a weather balloon. Not everyone believes that.',e:'Occult and Weird foes drop extra gold.',inc:{Occ:2,Weird:2}},
 {k:'hist',y:'1969',spr:'rocket',h:'Humans Walk on the Moon',d:'Apollo 11 lands, and about 600 million people watch live.',e:'Tech foes +2 power. You feel inspired: +1 to hit this floor.',pow:{Tech:2},hero:1},
@@ -823,6 +912,7 @@ function drawOmen(){
   if(e.now==='heal')heal(dmgRoll(2,6).t);
   if(e.now==='potion')S.potions++;
   if(e.now==='gold')gainGold(30);
+  if(e.now==='fire')S.fire++;
   if(e.now==='fullheal'){S.hp=S.maxhp;S.comp.forEach(c=>c.hp=c.max)}
 }
 function genFloor(f){
@@ -855,7 +945,7 @@ function reveal(w){Object.values(S.map.rooms).forEach(r=>{if(w==='all'||r.type==
 function forget(){const keep=S.pos;Object.entries(S.map.rooms).forEach(([k,r])=>{if(k!==keep){r.seen=0;r.vis=0;r.known=0}});visit(keep)}
 function moveTo(k){
   if(busy||C||S.over||!adj(k,S.pos))return;
-  S.prev=S.pos;visit(k);sfx('whoosh');
+  const fresh=!S.map.rooms[k].vis;S.prev=S.pos;visit(k);sfx('step');if(fresh)sfx('door',.3);
   const r=curRoom();
   if(!r.done&&(r.type==='monster'||r.type==='stairs')&&r.foes&&r.foes.length){render();startCombat(r.foes);return}
   if(r.type==='empty'&&!r.done){r.done=1;r.flav=pick(FLAV)}
@@ -882,12 +972,12 @@ function openChest(){
   if(Math.random()<.3){S.fire++;loot.push('a fireworks rocket')}
   out.push('Inside: '+loot.join(', ')+'.');
   r.res={rs:d.rs,label:'Spot the trap',math:`Dexterity ${d.r} ${sg(bon)} = <b>${d.r+bon}</b> vs DC ${dc}`,ok,txt:out.join(' '),key:'k'+(++UID)};
-  log(`<b>Treasure:</b> ${out.join(' ')}`,'gold');sfx('dice');render();
+  log(`<b>Treasure:</b> ${out.join(' ')}`,'gold');sfx('chest');if(!ok)sfx('trap',.35);render();
 }
 function camp(){
   const r=curRoom();if(r.done)return;r.done=1;const h=heal(Math.max(cls().hd,Math.ceil(S.maxhp/2)));resetUses();S.comp.forEach(c=>c.hp=c.max);
   r.res={plain:1,label:'Short rest',txt:`You rest by the fire: +${h} HP, abilities refreshed, companions patched up.`,key:'k'+(++UID)};
-  log(`<b>Short rest.</b> +${h} HP and your abilities refresh.`,'hero');sfx('hist');render();
+  log(`<b>Short rest.</b> +${h} HP and your abilities refresh.`,'hero');sfx('campfire');render();
 }
 function buy(id){
   const it=SHOP.find(x=>x.id===id);if(!it||S.gold<it.c)return;if(it.max&&(S.buys[id]||0)>=it.max)return;if(id==='merc'&&S.comp.length>=slots())return;
@@ -904,7 +994,7 @@ function levelCheck(){
     S.lvl++;const c=cls(),g=Math.max(1,Math.max(R(c.hd),Math.ceil(c.hd/2)+1)+M('CON'));S.maxhp+=g;S.hp+=g;resetUses();
     let extra=S.lvl===3?' You can now lead 2 companions.':S.lvl===5?' Proficiency rises to +3, your weapon rolls an extra die, and you can lead 3 companions.':'';
     if(S.lvl===4||S.lvl===6){S.asi=(S.asi||0)+1;extra+=' Choose an ability score to raise by 2.'}
-    log(`<b>Level up! ${esc(S.name)} is now level ${S.lvl}.</b> +${g} max HP, abilities refreshed.${extra}`,'lvl');sfx('fanfare');
+    log(`<b>Level up! ${esc(S.name)} is now level ${S.lvl}.</b> +${g} max HP, abilities refreshed.${extra}`,'lvl');sfx('levelup');
   }
   if(S.asi&&!C&&!S.over)openASI();
 }
@@ -925,7 +1015,7 @@ async function startCombat(list){
   const hi=R(20),hb=hi+M('DEX'),fr=Math.max(...C.foes.map(fo=>R(20)+(fo.boss?3:Math.floor((fo.atk-2)/2)))),first=hb>=fr;
   show({who:'Initiative',label:first?'You act first':'They act first',pal:PAL[S.cls],rs:[hi],math:`${hi} ${sg(M('DEX'))} = <b>${hb}</b> vs ${fr}`,ok:first,v:first?'You move first':'Ambush! They move first'});
   log(`<b>Combat!</b> ${C.foes.map(x=>x.n).join(' and ')} ${C.foes.length>1?'block':'blocks'} the way. Initiative: you ${hb}, them ${fr}.`,'fight');
-  sfx(C.foes.some(f=>f.boss)?'rumor':'alarm');render();
+  C.boss=list.some(x=>x.k==='boss');sfx(C.boss?'bossin':'battle');render();
   if(!first){busy=true;await wait(1500);await foesTurn();await afterFoes();busy=false;render()}
 }
 async function heroAttack(foe,o={}){
@@ -941,7 +1031,7 @@ async function heroAttack(foe,o={}){
   }
   show({who:S.name,label:o.label||c.wpn.nm,tgt:foe.n,pal:PAL[S.cls],rs:d.rs,r:d.r,adv,math:`${d.r} ${sg(bon)} = <b>${tot}</b> vs AC ${foe.ac}`,ok:hit,v:hit?(crit?'Critical hit!':'Hit'):(d.r===1?'Natural 1: miss':'Miss'),parts});
   log(`<b>${esc(S.name)}</b> ${o.label?'uses '+o.label+' on':'attacks'} <b>${foe.n}</b>: ${d.r}${sg(bon)} vs AC ${foe.ac}. ${hit?`<span class="ok">${crit?'Critical! ':''}${total} damage.</span>`:'<span class="no">Miss.</span>'}`,'hero');
-  sfx('dice');sfx(hit?(crit?'boom':'win'):'fail',.55);render();await wait(1400);
+  sfx('dice');sfx(hit?(crit?'crit':'hit'):'miss',.55);render();await wait(1400);
 }
 function foeSave(fo,dice,half=true){
   const d=d20r(),tot=d.r+fo.save,dc=spellDC(),saved=tot>=dc,x=dmgRoll(dice[0],dice[1]);let dmg=saved?(half?Math.floor(x.t/2):0):x.t;fo.hp-=dmg;
@@ -950,9 +1040,9 @@ function foeSave(fo,dice,half=true){
 async function saveShow(fo,label,r,extra=''){
   show({who:fo.n+' saves',label,pal:foePal(fo),rs:r.d.rs,math:`${r.d.r} ${sg(fo.save)} = <b>${r.tot}</b> vs DC ${r.dc}`,ok:!r.saved,v:r.saved?(r.dmg?'Saved: half damage':'Saved'):'Failed save',parts:r.dmg?[`${r.dmg} damage (${r.txt})`+extra]:extra?[extra]:[]});
   log(`<b>${label}</b> on <b>${fo.n}</b>: ${r.saved?'saved':'failed'}, ${r.dmg} damage.${extra?' '+extra:''}`,'hero');
-  sfx('dice');sfx(r.saved?'fail':'boom',.5);render();await wait(1300);
+  sfx(r.saved?'miss':'hit',.45);render();await wait(1300);
 }
-async function healShow(label,t,txt){show({who:S.name,label,pal:PAL[S.cls],ok:true,v:`+${t} HP`,parts:txt?[txt]:[]});log(`<b>${label}:</b> +${t} HP.`,'hero');sfx('coin');render();await wait(1000)}
+async function healShow(label,t,txt){show({who:S.name,label,pal:PAL[S.cls],ok:true,v:`+${t} HP`,parts:txt?[txt]:[]});log(`<b>${label}:</b> +${t} HP.`,'hero');sfx(label==='Healing potion'?'gulp':'heal');render();await wait(1000)}
 async function useAbility(id,fo){
   const a=cls().ab.find(x=>x.id===id);if(!a||!(S.uses[id]>0))return false;S.uses[id]--;
   switch(id){
@@ -960,20 +1050,20 @@ async function useAbility(id,fo){
     case'pocket':{const d=d20r(),bon=chkBonus('DEX'),dc=10+fo.save+2,ok=d.r+bon>=dc;let g=0;if(ok)g=gainGold(dmgRoll(2,10).t*S.floor);
       show({who:S.name,label:'Light Fingers',tgt:fo.n,pal:PAL[S.cls],rs:d.rs,math:`${d.r} ${sg(bon)} = <b>${d.r+bon}</b> vs DC ${dc}`,ok,v:ok?`Stole ${g} gp`:'Caught empty-handed'});
       log(`<b>Light Fingers</b> on ${fo.n}: ${ok?`stole ${g} gp.`:'caught.'}`,'gold');sfx('dice');render();await wait(1300);return true}
-    case'arc':for(const f of [...C.foes]){if(f.hp<=0)continue;await saveShow(f,'Arc Lightning',foeSave(f,[3,6]))}return true;
-    case'ward':C.ward=1;log('<b>Firewall</b>: +5 AC until your next turn.','hero');sfx('select');return false;
-    case'mock':{const r=foeSave(fo,[2,6],false);if(!r.saved)fo.dis=1;await saveShow(fo,'Cutting Remark',r,r.saved?'':'Its next attack has disadvantage.');return true}
+    case'arc':sfx('zap');for(const f of [...C.foes]){if(f.hp<=0)continue;await saveShow(f,'Arc Lightning',foeSave(f,[3,6]))}return true;
+    case'ward':C.ward=1;log('<b>Firewall</b>: +5 AC until your next turn.','hero');sfx('ward');return false;
+    case'mock':{sfx('jeer');const r=foeSave(fo,[2,6],false);if(!r.saved)fo.dis=1;await saveShow(fo,'Cutting Remark',r,r.saved?'':'Its next attack has disadvantage.');return true}
     case'rally':{const x=dmgRoll(1,8,M('CHA'));const t=heal(x.t);S.comp.forEach(cm=>cm.hp=Math.min(cm.max,cm.hp+Math.max(1,R(8)+M('CHA'))));await healShow('Rousing Speech',t,x.txt+(S.comp.length?'<br>Companions heal too.':''));return true}
-    case'hex':fo.hex=1;log(`<b>Hex</b> on ${fo.n}.`,'hero');sfx('rumor');return false;
+    case'hex':fo.hex=1;log(`<b>Hex</b> on ${fo.n}.`,'hero');sfx('hex');return false;
     case'drain':{const d=d20r(),bon=prof()+M('CHA'),crit=d.r===20,hit=crit||(d.r!==1&&d.r+bon>=fo.ac);let parts=[],h=0;
       if(hit){const x=dmgRoll(crit?4:2,8);fo.hp-=x.t;h=heal(Math.floor(x.t/2));parts=[x.txt,`You heal ${h} HP.`]}
       show({who:S.name,label:'Signal Drain',tgt:fo.n,pal:PAL[S.cls],rs:d.rs,math:`${d.r} ${sg(bon)} = <b>${d.r+bon}</b> vs AC ${fo.ac}`,ok:hit,v:hit?(crit?'Critical hit!':'Hit'):'Miss',parts});
-      log(`<b>Signal Drain</b> on ${fo.n}: ${hit?'hit, healed '+h:'miss'}.`,'hero');sfx('dice');sfx(hit?'win':'fail',.55);render();await wait(1400);return true}
+      log(`<b>Signal Drain</b> on ${fo.n}: ${hit?'hit, healed '+h:'miss'}.`,'hero');sfx('drain');sfx(hit?'hit':'miss',.5);render();await wait(1400);return true}
     case'second':{const x=dmgRoll(1,10,S.lvl);await healShow('Second Wind',heal(x.t),x.txt);return false}
-    case'surge':C.surge=1;log('<b>Action Surge</b>: your next Attack strikes twice.','hero');sfx('select');return false;
+    case'surge':C.surge=1;log('<b>Action Surge</b>: your next Attack strikes twice.','hero');sfx('surge');return false;
     case'heal':{const x=dmgRoll(2,8,M('WIS'));const t=heal(x.t);S.comp.forEach(cm=>cm.hp=Math.min(cm.max,cm.hp+R(8)));await healShow('Healing Tide',t,x.txt);return true}
-    case'under':{const r=foeSave(fo,[2,8]);if(!r.saved)fo.stun=1;await saveShow(fo,'Undertow',r,r.saved?'':'It loses its next turn.');return true}
-    case'smite':C.smite=1;log('<b>Divine Smite</b> is ready for your next hit.','hero');sfx('hist');return false;
+    case'under':{sfx('wave');const r=foeSave(fo,[2,8]);if(!r.saved)fo.stun=1;await saveShow(fo,'Undertow',r,r.saved?'':'It loses its next turn.');return true}
+    case'smite':C.smite=1;log('<b>Divine Smite</b> is ready for your next hit.','hero');sfx('smite');return false;
     case'lay':await healShow('Lay on Hands',heal(5*S.lvl),`5 × level ${S.lvl}`);return true;
   }
   return true;
@@ -981,7 +1071,7 @@ async function useAbility(id,fo){
 async function parley(fo,bribe){
   const dc=parleyDC(fo);if(dc==null)return;const P=PAL[S.cls];let ok;
   if(bribe){const c=bribeCost(dc);if(S.gold<c)return;S.gold-=c;ok=true;show({who:S.name,label:'Bribe',tgt:fo.n,pal:P,math:`${c} gp changes hands`,ok:true,v:'Bought off'});sfx('coin')}
-  else{const b=pBon(),adv=S.cls==='velvet'?1:0,d=d20r(adv);ok=d.r===20||(d.r!==1&&d.r+b>=dc);show({who:S.name,label:'Parley',tgt:fo.n,pal:P,rs:d.rs,r:d.r,adv,math:`Charisma ${d.r} ${sg(b)} = <b>${d.r+b}</b> vs DC ${dc}`,ok,v:ok?'Persuaded':'Not interested'});sfx('dice');sfx(ok?'win':'fail',.55)}
+  else{const b=pBon(),adv=S.cls==='velvet'?1:0,d=d20r(adv);ok=d.r===20||(d.r!==1&&d.r+b>=dc);show({who:S.name,label:'Parley',tgt:fo.n,pal:P,rs:d.rs,r:d.r,adv,math:`Charisma ${d.r} ${sg(b)} = <b>${d.r+b}</b> vs DC ${dc}`,ok,v:ok?'Persuaded':'Not interested'});sfx('dice');sfx(ok?'charm':'fail',.55)}
   if(ok){
     C.foes=C.foes.filter(x=>x!==fo);
     if(S.comp.length<slots()){S.comp.push(mkComp(fo));S.recruits++;S.xp+=fo.xp;C.last.parts=[`${fo.n} now answers to you. +${fo.xp} XP.`];log(`<b>${fo.n}</b> ${bribe?'takes your gold and':'is persuaded and'} joins you as a companion. +${fo.xp} XP.`,'comp')}
@@ -1003,14 +1093,14 @@ async function compsTurn(){
     if(hit){const x=dmgRoll(cm.dmg.n*(crit?2:1),cm.dmg.d,cm.dmg.b);fo.hp-=x.t;txt=x.txt}
     show({who:cm.n,label:'Companion',tgt:fo.n,pal:PAL[S.cls],rs:d.rs,math:`${d.r} ${sg(cm.atk)} = <b>${tot}</b> vs AC ${fo.ac}`,ok:hit,v:hit?(crit?'Critical hit!':'Hit'):'Miss',parts:hit?[txt]:[]});
     log(`Your companion <b>${cm.n}</b> attacks ${fo.n}: ${hit?'<span class="ok">hit.</span>':'<span class="no">miss.</span>'}`,'comp');
-    sfx('dice');sfx(hit?'win':'fail',.5);render();await wait(1050);
+    sfx('dice');sfx(hit?'hit':'miss',.5);render();await wait(1050);
     if(fo.hp<=0)await checkFoes();
   }
 }
 async function checkFoes(){
   if(!C)return;
   for(const f of C.foes.filter(f=>f.hp<=0)){
-    C.foes=C.foes.filter(x=>x!==f);S.kills++;sfx('boom');
+    C.foes=C.foes.filter(x=>x!==f);S.kills++;sfx('kill');
     if(f.boss){S.bossName=f.n;log(`<b>${f.n} is destroyed.</b> Its servants scatter into the dark.`,'win');C.foes=[];C.won=1;break}
     log(`<b>${f.n}</b> is defeated. <b>+${f.xp} XP</b>.`,'fight');S.xp+=f.xp;if(f.gold)gainGold(f.gold,'Loot from '+f.n);
   }
@@ -1039,13 +1129,13 @@ async function foeAttack(fo){
   let txt='',dmg=0,v=hit?(crit?'Critical hit!':'Hit'):'Miss';
   if(hit){const x=dmgRoll(fo.dmg.n*(crit?2:1),fo.dmg.d,fo.dmg.b);dmg=x.t;txt=x.txt}
   if(hit){
-    if(t==='hero'){S.hp=Math.max(0,S.hp-dmg);if(S.hp===0){C.saves={s:0,f:0};v='You fall unconscious!';sfx('alarm',.8)}}
+    if(t==='hero'){S.hp=Math.max(0,S.hp-dmg);if(S.hp===0){C.saves={s:0,f:0};v='You fall unconscious!';sfx('heart',.8)}}
     else if(t==='down'){C.saves.f+=2;v=`Two failed death saves (${Math.min(3,C.saves.f)}/3)`}
     else{t.hp-=dmg;if(t.hp<=0){S.comp=S.comp.filter(c=>c!==t);v=`${t.n} breaks and flees`}}
   }
   show({who:fo.n,label:'Attacks',tgt:tn,pal:foePal(fo),rs:d.rs,r:d.r,adv,math:`${d.r} ${sg(fo.atk)} = <b>${tot}</b> vs AC ${tAC}`,ok:!hit,v,parts:hit?[txt]:[]});
   log(`<b>${fo.n}</b> attacks ${isHero?'you':tn}: ${hit?`<span class="no">${dmg} damage.</span>`:'<span class="ok">miss.</span>'}${t!=='hero'&&!isHero&&t.hp<=0?` ${t.n} flees the fight.`:''}`,'fight');
-  sfx('dice');sfx(hit?(crit?'boom':'fail'):'select',.55);render();await wait(1250);
+  sfx('dice');sfx(hit?(crit?'crit':isHero?'hurt':'chop'):'miss',.55);render();await wait(1250);
   if(C&&C.saves.f>=3)die();
 }
 async function deathSave(){
@@ -1054,7 +1144,7 @@ async function deathSave(){
   else if(r>=10){C.saves.s++;v=`Success (${C.saves.s}/3)`;if(C.saves.s>=3){S.hp=1;C.saves={s:0,f:0};v='Three successes: you come round with 1 HP'}}
   else{C.saves.f+=r===1?2:1;v=`Failure (${Math.min(3,C.saves.f)}/3)`}
   show({who:S.name,label:'Death saving throw',pal:PAL[S.cls],rs:[r],math:`${r} vs 10`,ok:r>=10,v});
-  log(`<b>Death save:</b> ${r}. ${v}.`,'fight');sfx('dice');sfx(r>=10?'win':'fail',.55);render();await wait(1600);
+  log(`<b>Death save:</b> ${r}. ${v}.`,'fight');sfx('heart');sfx(r>=10?'win':'fail',.6);render();await wait(1600);
   if(C.saves.f>=3)die();
 }
 function die(){S.over='dead';S.hp=0;C=null;log(`<b>${esc(S.name)} has died</b> on floor ${S.floor}.`,'fight');sfx('lose')}
@@ -1202,6 +1292,7 @@ function stageHTML(){
 }
 const statLine=()=>`<div class="stl"><span class="pill">Level ${S.lvl} ${cls().k}</span><span class="pill">${S.kills} foes defeated</span><span class="pill">${S.recruits} recruited</span><span class="pill">${S.gold} gp</span></div>`;
 function render(){
+  wantMusic(!S?'title':S.over?null:C?(C.boss?'boss':'combat'):['vault','catacombs','depths'][S.floor-1],S&&om()?om().k:null);
   const sb=$('#nav [data-snd=sfx]'),mb=$('#nav [data-snd=mus]');sb.textContent='Sound '+(SND.on?'on':'off');mb.textContent='Music '+(SND.music?'on':'off');sb.classList.toggle('lit',SND.on);mb.classList.toggle('lit',SND.music);sb.setAttribute('aria-pressed',SND.on);mb.setAttribute('aria-pressed',SND.music);
   if(!S){$('#game').hidden=true;$('#setup').hidden=false;renderSetup();return}
   $('#setup').hidden=true;$('#game').hidden=false;
@@ -1275,7 +1366,7 @@ document.addEventListener('click',e=>{
     case'camp':return camp();
     case'descend':return nextFloor();
     case'film':return playWin();
-    case'potionout':{const r=drink();if(r){log(`You drink a potion: +${r.h} HP.`,'hero');sfx('coin');render()}return}
+    case'potionout':{const r=drink();if(r){log(`You drink a potion: +${r.h} HP.`,'hero');sfx('gulp');render()}return}
     case'attack':case'parley':case'bribe':case'potion':case'fire':case'flee':return act(k);
   }
 });
