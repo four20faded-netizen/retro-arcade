@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Midnight at Mumblemoor</title>
-<meta name="claude:search" content="A top-down haunted-house mystery game. Play Barnaby Crumb, a nervous pastry cook with a soup ladle, search seven haunted houses for clues, wear costumes to fool monsters, accuse a suspect and unmask the boss. Rescue the Lantern Club, then replay with Gumbo the yak, solo or two players. Keyboard and touch.">
+<meta name="claude:search" content="A top-down haunted-house mystery game. Play Barnaby Crumb, a nervous pastry cook with a soup ladle, search seven haunted houses for clues, wear costumes to fool monsters, accuse a suspect and unmask the boss. Rescue the Lantern Club, then replay with Gumbo the yak, solo or two players. Keyboard, gamepad and touch, all remappable, with three save slots.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mumblemoor"><meta name="theme-color" content="#0e1c22"><meta name="format-detection" content="telephone=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Alegreya+Sans:wght@500;700;800&display=swap">
@@ -19,8 +19,8 @@ canvas{display:block;width:100%;aspect-ratio:640/540;background:#0a1419;touch-ac
 #bar button:hover{background:#2f5b5f}#bar button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 #tc{display:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #tc *{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#dp{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:3px;width:min(38vw,190px);height:min(38vw,190px);border-radius:50%;background:radial-gradient(#2f5b5f66,#0000 72%)}
-#ab{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:8px;width:min(50vw,270px);height:min(50vw,270px)}
+#dp{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:3px;width:min(39.5vw,calc(min(38vw,190px)*var(--tk,1)));height:calc(min(38vw,190px)*var(--tk,1));border-radius:50%;background:radial-gradient(#2f5b5f66,#0000 72%)}
+#ab{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:8px;width:min(51vw,calc(min(50vw,270px)*var(--tk,1)));height:calc(min(50vw,270px)*var(--tk,1))}#tc.lefty{flex-direction:row-reverse}
 #tc button{font:800 13px 'Alegreya Sans',system-ui;color:var(--moon);background:#24474be0;border:2px solid #7fa79d;padding:0;width:100%;height:100%}
 #dp button{border-radius:12px;pointer-events:none;font-size:18px}#ab button{border-radius:50%}
 #tc button:active{filter:brightness(1.5)}#ab [data-a=attack]{background:#b8462f}#ab [data-a=interact]{background:#a87a24}#ab [data-a=item]{background:#4c7a3c}
@@ -29,7 +29,7 @@ canvas{display:block;width:100%;aspect-ratio:640/540;background:#0a1419;touch-ac
  #scr{width:min(100vw,calc((100dvh - 210px)*1.185))}canvas{box-shadow:none;border-radius:0}}
 @media (pointer:coarse) and (orientation:landscape){#scr{width:min(100vw,calc(100dvh*1.185))}
  #tc{position:fixed;inset:0;align-items:flex-end;pointer-events:none;padding:0 14px 12px}#tc>*{pointer-events:auto;opacity:.78}
- #dp{width:clamp(120px,38vh,210px);height:clamp(120px,38vh,210px)}#ab{width:clamp(140px,48vh,250px);height:clamp(140px,48vh,250px)}}
+ #dp{width:calc(clamp(120px,38vh,210px)*var(--tk,1));height:calc(clamp(120px,38vh,210px)*var(--tk,1))}#ab{width:calc(clamp(140px,48vh,250px)*var(--tk,1));height:calc(clamp(140px,48vh,250px)*var(--tk,1))}}
 #ra-home{position:fixed;right:10px;top:10px;z-index:9;font:700 13px 'Alegreya Sans',system-ui;color:#f3e6bf;background:#24474b;border-radius:6px;padding:7px 10px;text-decoration:none;opacity:.8}#ra-home:hover,#ra-home:focus-visible{opacity:1}
 @media (pointer:coarse){#ra-home{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(4px + env(safe-area-inset-bottom,0px));font-size:11px;padding:4px 8px}}
 @media (pointer:coarse) and (orientation:landscape){#ra-home{top:8px;bottom:auto;left:10px;transform:none}}
@@ -38,7 +38,7 @@ canvas{display:block;width:100%;aspect-ratio:640/540;background:#0a1419;touch-ac
 <a id="ra-home" href="../index.html" aria-label="Back to Retro Arcade">◂ Arcade</a>
 <header><h1>Midnight at Mumblemoor</h1><span>A Lantern Club mystery</span></header>
 <div id="scr"><canvas id="c" width="640" height="540" tabindex="0" aria-label="Midnight at Mumblemoor game screen"></canvas></div>
-<div id="bar"><button id="bPause">Pause</button><button id="bNote">Notebook</button><button id="bMap">Map</button><button id="bMus">Music: on</button><button id="bSnd">Sound: on</button><button id="bFull">Fullscreen</button></div>
+<div id="bar"><button id="bPause">Pause</button><button id="bSave">Save</button><button id="bNote">Notebook</button><button id="bMap">Map</button><button id="bKeys">Button setup</button><button id="bMus">Music: on</button><button id="bSnd">Sound: on</button><button id="bFull">Fullscreen</button></div>
 <div id="tc" aria-label="Touch controls"><div id="dp"><button style="grid-area:1/2">▲</button><button style="grid-area:2/1">◀</button><button style="grid-area:2/3">▶</button><button style="grid-area:3/2">▼</button></div>
 <div id="ab"><button data-a="note">Notes</button><button data-a="cycle">Swap</button><button data-a="pause">Pause</button><button data-a="costume">Dress</button><button data-a="interact">Use</button><button data-a="item">Item</button><button data-a="gumbo">Yak</button><button data-a="roll">Tumble</button><button data-a="attack">Bonk</button></div></div>
 <script>
@@ -61,21 +61,47 @@ let pfT=0,pfN=0,pfS=0;function perfWatch(ms){if(RES<2||state!=='play'||document.
 const LSK='mumblemoor_';const lsG=k=>{try{return localStorage.getItem(LSK+k)}catch(e){return null}},lsS=(k,v)=>{try{localStorage.setItem(LSK+k,v)}catch(e){}};
 
 /* ---------- input: bindings are per-action, touch uses actions ---------- */
-const ACT=[['up','Move up'],['down','Move down'],['left','Move left'],['right','Move right'],['attack','Bonk (hold: spin)'],['interact','Search, talk, hide'],['item','Use item'],['cycle','Next item'],['roll','Tumble'],['costume','Change costume'],['gumbo','Call Gumbo to charge'],['note','Case notebook'],['map','House map'],['pause','Pause']];
-const DEF={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],attack:['Space','KeyJ'],interact:['KeyE','KeyF'],item:['KeyX','KeyK'],cycle:['KeyC','KeyL'],roll:['ShiftLeft','KeyR'],costume:['KeyQ','KeyZ'],gumbo:['KeyG','KeyH'],note:['KeyN','Tab'],map:['KeyM',''],pause:['Escape','KeyP']};
-let binds=JSON.parse(JSON.stringify(DEF));try{const s=JSON.parse(lsG('binds')||'null');if(s)for(const a in DEF)if(Array.isArray(s[a])&&s[a].length===2)binds[a]=s[a].map(String)}catch(e){}
+const ACT=[['up','Move up'],['down','Move down'],['left','Move left'],['right','Move right'],['attack','Bonk (hold: spin)'],['interact','Search, talk, hide'],['item','Use item'],['cycle','Next item'],['roll','Tumble'],['costume','Change costume'],['gumbo','Call Gumbo to charge'],['note','Case notebook'],['map','House map'],['save','Quick save'],['pause','Pause']];
+const DEF={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],attack:['Space','KeyJ'],interact:['KeyE','KeyF'],item:['KeyX','KeyK'],cycle:['KeyC','KeyL'],roll:['ShiftLeft','KeyR'],costume:['KeyQ','KeyZ'],gumbo:['KeyG','KeyH'],note:['KeyN','Tab'],map:['KeyM',''],save:['KeyV',''],pause:['Escape','KeyP']};
+let binds=JSON.parse(JSON.stringify(DEF));try{const s=JSON.parse(lsG('binds')||'null');if(s)for(const a in DEF)if(Array.isArray(s[a])&&s[a].length===2)binds[a]=s[a].map(String);
+  /* an action added since these keys were saved gives way to a key the player already uses */
+  if(s)for(const a in DEF)if(!s[a])binds[a]=binds[a].map(c=>Object.keys(binds).some(b=>b!==a&&binds[b].includes(c))?'':c)}catch(e){}
+/* gamepad: one button per action, the left stick always moves. PH = held, PP = pressed this frame, GP = Gumbo's pad in two-player */
+const PDEF={up:12,down:13,left:14,right:15,attack:2,interact:0,item:3,cycle:5,roll:1,costume:4,gumbo:7,note:8,map:6,save:11,pause:9};
+const PADN=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L stick','R stick','D-pad up','D-pad down','D-pad left','D-pad right','Home'];
+let pbinds=Object.assign({},PDEF);try{const s=JSON.parse(lsG('pad')||'null');if(s)for(const a in PDEF)if(Number.isInteger(s[a])&&s[a]>=0&&s[a]<17)pbinds[a]=s[a]}catch(e){}
+const PH={},PP={},PR0=[],GP={x:0,y:0,go:0};let padN=0,padOk=0,padBack=0,lastIn='key';
+function pollPads(){for(const k in PH)PH[k]=0;for(const k in PP)PP[k]=0;padOk=padBack=0;GP.x=GP.y=GP.go=0;let L=[];try{L=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected)}catch(e){}padN=L.length;
+  L.forEach((p,i)=>{const o=PR0[i]||(PR0[i]={}),q=p.buttons.map(b=>b.pressed||b.value>.5),ax=p.axes[0]||0,ay=p.axes[1]||0,Z=.42,dir={left:ax<-Z,right:ax>Z,up:ay<-Z,down:ay>Z},ed=n=>q[n]&&!o[n];
+    if(q.some(Boolean)||Object.values(dir).some(Boolean))lastIn='pad';
+    if(state==='controls'&&CF.cap&&CF.tab===1){const n=q.findIndex((v,k)=>v&&!o[k]);if(n>=0&&n<17){assignPad(ACT[CF.row][0],n);CF.cap=0;ini()}}
+    else if(twoP&&G&&state==='play'&&!D&&i===(L.length>1?1:0)){GP.x=(dir.right||q[15]?1:0)-(dir.left||q[14]?1:0);GP.y=(dir.down||q[13]?1:0)-(dir.up||q[12]?1:0);if(ed(0)||ed(2)||ed(pbinds.gumbo)||ed(pbinds.attack))GP.go=1;if(ed(pbinds.pause))PP.pause=1}
+    else{for(const a in pbinds){const n=pbinds[a];if(q[n])PH[a]=1;if(ed(n))PP[a]=1}for(const a in dir){if(dir[a])PH[a]=1;if(dir[a]&&!o[a])PP[a]=1}if(ed(0))padOk=1;if(ed(1))padBack=1;if(padOk)ini()}
+    PR0[i]=Object.assign({},q,dir)})}
+function assignPad(a,n){const old=pbinds[a];for(const b in pbinds)if(b!==a&&pbinds[b]===n)pbinds[b]=old;pbinds[a]=n;lsS('pad',JSON.stringify(pbinds));sfx('up');CF.msg=''}
+/* touch layout: order of the nine round buttons, their size and which hand they sit under */
+const TORD=['note','cycle','pause','costume','interact','item','gumbo','roll','attack'];let TC={o:TORD.slice(),z:1,l:0};
+try{const s=JSON.parse(lsG('touch')||'null');if(s&&Array.isArray(s.o)&&s.o.length===9&&TORD.every(a=>s.o.includes(a)))TC={o:s.o,z:[.82,1,1.18].includes(s.z)?s.z:1,l:s.l?1:0}}catch(e){}
+function applyTouch(){const ab=$('ab'),t=$('tc');for(const a of TC.o)ab.append(ab.querySelector('[data-a='+a+']'));t.style.setProperty('--tk',TC.z);t.classList.toggle('lefty',!!TC.l)}applyTouch();
+const saveTouch=()=>{lsS('touch',JSON.stringify(TC));applyTouch()}
 const dn={},ht={},tch={},tpr={};let twoP=false;
 const p2k=c=>twoP&&/^Arrow/.test(c)&&state==='play'&&!D;
-const held=a=>!!tch[a]||binds[a].some(c=>c&&dn[c]&&!p2k(c)),press=a=>!!tpr[a]||binds[a].some(c=>c&&ht[c]&&!p2k(c));
-const nUp=()=>press('up')||ht.ArrowUp,nDn=()=>press('down')||ht.ArrowDown,nLf=()=>press('left')||ht.ArrowLeft,nRt=()=>press('right')||ht.ArrowRight,nOk=()=>ht.Enter||press('attack')||press('interact'),nBack=()=>ht.Escape||press('pause')||ht.Backspace;
-const keyName=c=>!c?'-':c.replace(/^Key|^Digit/,'').replace('Arrow','').replace('ShiftLeft','L Shift').replace('Escape','Esc');
+const held=a=>!!tch[a]||!!PH[a]||binds[a].some(c=>c&&dn[c]&&!p2k(c)),press=a=>!!tpr[a]||!!PP[a]||binds[a].some(c=>c&&ht[c]&&!p2k(c));
+const nUp=()=>press('up')||ht.ArrowUp,nDn=()=>press('down')||ht.ArrowDown,nLf=()=>press('left')||ht.ArrowLeft,nRt=()=>press('right')||ht.ArrowRight,nOk=()=>ht.Enter||padOk||press('attack')||press('interact'),nBack=()=>ht.Escape||padBack||press('pause')||ht.Backspace;
+const KN={ShiftLeft:'L Shift',ShiftRight:'R Shift',ControlLeft:'L Ctrl',ControlRight:'R Ctrl',AltLeft:'L Alt',AltRight:'R Alt',Escape:'Esc',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',CapsLock:'Caps'};
+const keyName=c=>!c?'none':KN[c]||c.replace(/^Key|^Digit/,'').replace('Arrow','').replace('Numpad','Num ');
 const COARSE=matchMedia('(pointer:coarse)').matches,TN={attack:'Bonk',interact:'Use',item:'Item',cycle:'Swap',roll:'Tumble',costume:'Dress',gumbo:'Yak',note:'Notes',pause:'Pause',map:'Notes'};
-const kn=a=>COARSE?TN[a]||a:keyName(binds[a][0]||binds[a][1]);
-let state='title',cu=0,capturing=false,D=null;
-function assignKey(a,code){if(code==='Escape'||code==='Enter')return false;for(const b in binds)for(let s=0;s<2;s++)if(!(b===a&&s===0)&&binds[b][s]===code)binds[b][s]='';binds[a][0]=code;lsS('binds',JSON.stringify(binds));return true}
+const kn=a=>lastIn==='pad'?PADN[pbinds[a]]:COARSE?TN[a]||a:keyName(binds[a][0]||binds[a][1]);
+let state='title',cu=0,D=null;const CF={tab:COARSE?2:0,row:0,col:0,cap:0,pick:-1,msg:''};
+/* taking a key another action uses swaps the two, so nothing is ever left without a button */
+function assignKey(a,s,code){if(code==='Escape'||code==='Enter'){CF.msg=keyName(code)+' is kept for menus. Pick another key.';return false}const old=binds[a][s];let bb='',bs=0;for(const b in binds)for(let i=0;i<2;i++)if(binds[b][i]===code&&!(b===a&&i===s)){bb=b;bs=i}
+  if(bb&&bb!==a&&!old&&!binds[bb][1-bs]){CF.msg=keyName(code)+' is the only key for '+ACT.find(q=>q[0]===bb)[1]+'. Change that one first.';return false}
+  if(bb)binds[bb][bs]=old;binds[a][s]=code;CF.msg=bb&&bb!==a?'Swapped with '+ACT.find(q=>q[0]===bb)[1]+'.':'';lsS('binds',JSON.stringify(binds));return true}
+function clearKey(a,s){if(!binds[a][s])return;if(!binds[a][1-s]){CF.msg='Every action needs at least one key.';sfx('no');return}binds[a][s]='';CF.msg='';lsS('binds',JSON.stringify(binds));sfx('back')}
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;
-  if(state==='controls'&&capturing){e.preventDefault();if(e.repeat)return;if(e.code==='Escape'){capturing=false;sfx('back');return}if(assignKey(ACT[cu][0],e.code)){sfx('sel');capturing=false}else sfx('no');return}
-  if(/^(Arrow|Space|Tab|Backspace)/.test(e.code))e.preventDefault();if(e.target.tagName==='BUTTON'&&e.code==='Space')e.target.blur();
+  if(state==='controls'&&CF.cap){e.preventDefault();if(e.repeat)return;dn[e.code]=1;if(e.code==='Escape'){CF.cap=0;CF.msg='';sfx('back')}else if(CF.tab===0){if(assignKey(ACT[CF.row][0],CF.col,e.code)){sfx('up');CF.cap=0}else sfx('no')}return}
+  lastIn='key';
+  if(/^(Arrow|Space|Tab|Backspace|Delete)/.test(e.code))e.preventDefault();if(e.target.tagName==='BUTTON'&&e.code==='Space')e.target.blur();
   if(!dn[e.code])ht[e.code]=1;dn[e.code]=1;ini()});
 addEventListener('keyup',e=>{dn[e.code]=0});
 addEventListener('blur',()=>{for(const k in dn)dn[k]=0;for(const k in tch)tch[k]=0});
@@ -86,7 +112,7 @@ addEventListener('blur',()=>{for(const k in dn)dn[k]=0;for(const k in tch)tch[k]
   for(const v of['pointerup','pointercancel','lostpointercapture'])dp.addEventListener(v,e=>{if(e.pointerId===id){id=null;for(const a of DR)tch[a]=0}});dp.addEventListener('contextmenu',e=>e.preventDefault())}
 document.querySelectorAll('#ab [data-a]').forEach(b=>{const a=b.dataset.a,up=()=>{tch[a]=0};b.addEventListener('pointerdown',e=>{e.preventDefault();ini();if(!tch[a])tpr[a]=1;tch[a]=1;try{b.setPointerCapture(e.pointerId)}catch(_){}});for(const v of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(v,up);b.addEventListener('contextmenu',e=>e.preventDefault())});
 const HIT=[],hit=(x,y,w,h,fn)=>HIT.push({x,y,w,h,fn});
-C.addEventListener('pointerdown',e=>{ini();C.focus({preventScroll:true});const r=C.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+C.addEventListener('pointerdown',e=>{ini();if(lastIn==='pad')lastIn='key';C.focus({preventScroll:true});const r=C.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
   for(let i=HIT.length-1;i>=0;i--){const h=HIT[i];if(x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h){h.fn();return}}if(D&&!D.opts)tpr.attack=1});
 
 /* ---------- audio graph ---------- */
@@ -197,8 +223,24 @@ const say=(l,cb,opts)=>{D={l,i:0,c:0,cb,opts,o:0,tk:0};P&&(P.hold=0)};
 const banner=(s,t=2.6)=>{msg={s,t}};
 const pop=(x,y,s,c='#f3e6bf')=>{POP.push({x,y,s,c,t:.9});if(POP.length>30)POP.shift()};
 function pt(x,y,c,n=6,sp=60,l=.5){for(let i=0;i<n&&PT.length<400;i++){const a=Math.random()*TAU,v=Math.random()*sp;PT.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:l*(.6+Math.random()*.6),m:l,c,s:1.4+Math.random()*2})}}
-function save(){SV.time=playT;SV.cozy=cozy?1:0;lsS('save',JSON.stringify(SV))}
-function load(){try{const s=JSON.parse(lsG('save')||'null');return s&&s.done?Object.assign(newSave(),s):null}catch(e){return null}}
+/* three save slots. Each holds the whole record and, if you are inside one, the house exactly as you left it */
+let SLOT=1,SLC=null,svT=0;
+const okS=s=>!!(s&&Array.isArray(s.done)&&Array.isArray(s.crew)&&s.inv);
+try{const o=lsG('save');if(o&&!lsG('mig')){const s=JSON.parse(o);if(okS(s)&&!lsG('slot1'))localStorage.setItem(LSK+'slot1',JSON.stringify({v:1,at:Date.now(),sv:s,h:null}));lsS('mig','1')}}catch(e){}
+function readSlot(i){try{const o=JSON.parse(lsG('slot'+i)||'null');return o&&okS(o.sv)?{at:o.at||0,sv:Object.assign(newSave(),o.sv),h:o.h||null}:null}catch(e){return null}}
+const slots=()=>SLC||(SLC=[1,2,3].map(readSlot)),newest=()=>{let b=0;slots().forEach((s,i)=>{if(s&&(!b||s.at>slots()[b-1].at))b=i+1});return b};
+function wipeSlot(i){try{localStorage.removeItem(LSK+'slot'+i)}catch(e){}SLC=null}
+function packHouse(){const m=cur;if(!m||m.hub||m.beat||boss)return null;const pr=m.pr.map(o=>{const q=Object.assign({},o);if(o.to){q.toI=m.pr.indexOf(o.to);delete q.to}return q});
+  return{m:Object.assign({},m,{t:Array.from(m.t),pr,en,seen:Object.assign({},m.seen),fill:null}),p:Object.assign({},P,{x:P.hide?P.hx:P.x,y:P.hide?P.hy:P.y,hide:null}),dr:drops,st:stalkT}}
+/* returns false if the browser would not store it, so nothing ever claims to be saved when it is not */
+function save(i=SLOT){SV.time=playT;SV.cozy=cozy?1:0;let ok=false;try{const s=JSON.stringify({v:1,at:Date.now(),sv:SV,h:packHouse()});localStorage.setItem(LSK+'slot'+i,s);ok=localStorage.getItem(LSK+'slot'+i)===s}catch(e){}SLC=null;if(ok)svT=1.6;return ok}
+const canSave=()=>!!(cur&&P&&SV&&!boss&&P.hp>0&&['play','pause','note','shop','slots','controls'].includes(state));
+const autosave=()=>{if(canSave())save()};
+function quickSave(){if(!canSave()){sfx('no');banner('No saving during a boss fight');return}const ok=save();sfx(ok?'up':'no');banner(ok?'Saved in slot '+SLOT:'This browser will not let the game save')}
+function loadSlot(i){const s=readSlot(i);if(!s)return false;SLOT=i;SV=s.sv;playT=SV.time||0;cozy=!!SV.cozy;twoP=false;D=null;boss=null;ST=null;pj=[];WN=[];PT=[];POP=[];AQ=UM=null;SLC=null;P=mkP(0,0);
+  if(s.h)try{RC.clear();const h=s.h,m=h.m;m.t=Uint8Array.from(m.t);if(m.t.length!==MW*MH)throw 0;m.fill=(x,y,w,q,v)=>{for(let j=0;j<q;j++)for(let k=0;k<w;k++)m.t[(y+j)*MW+x+k]=v};for(const o of m.pr)if(o.toI!==undefined)o.to=m.pr[o.toI];
+    cur=m;en=m.en;drops=h.dr||[];stalkT=Math.max(20,h.st||60);P=Object.assign(mkP(h.p.x,h.p.y),h.p,{iv:1.5,sw:0,roll:0,hold:0});if(m.sim&&m.sim.done)m.cs.clue[m.sim.c]=1;RM={r:rOf(P.x,P.y),pr:-1,t:1};setG();state='play';trans=.6;msg.t=0;banner(m.nm);return true}catch(e){cur=null;P=mkP(0,0)}
+  goHub();return true}
 
 /* ---------- HOUSES: 4x3 mazes of 14x10 rooms ---------- */
 const NC=4,NR=3,MW=56,MH=30,rOf=(x,y)=>clamp(fl(y/T/10),0,NR-1)*NC+clamp(fl(x/T/14),0,NC-1),rO=r=>[(r%NC)*14,fl(r/NC)*10];
@@ -275,7 +317,7 @@ function interact(o){const h=cur.hi,m=cur;
   if(o.k==='cand'){const q=m.sim;sfx('c'+o.i);q.on[o.i]=1.1;pt(o.x,o.y-14,'#ffd98a',8,50);if(q.seq[q.pos]===o.i){if(++q.pos>=q.seq.length){q.done=1;q.on=[99,99,99,99];const b=m.pr.find(z=>z.k==='mbox');sfx('unlock');setTimeout(()=>{if(cur===m)getClue(q.c)},700);pt(b.x,b.y,'#ffd98a',26,110)}}else{q.pos=0;q.t0=0;sfx('wrong');banner('Wrong candle! Wind the music box again');ambush(o.r,1)}return}
   if(o.k==='port'){const q=m.port,s=q.s[o.i],L=['left','middle','right'];if(q.done){say([['PORTRAIT','Hmph. You have had your answer.']]);return}q.seen[o.i]=1;
     say([['THE BRASS PLAQUE','Three portraits. Exactly one of them is telling the truth. The clue is behind one of them.'],['THE '+L[o.i].toUpperCase()+' PORTRAIT','"The clue is '+(s[1]?'NOT ':'')+'behind '+(s[0]===o.i?'me':'the '+L[s[0]]+' portrait')+'."']],i=>{if(i)return;if(q.a===o.i){q.done=1;sfx('unlock');getClue(q.c)}else{sfx('wrong');banner('A spring-loaded pie! Wrong portrait');pt(P.x,P.y-8,'#f3e6bf',30,120);hurt(1);ambush(o.r,1)}},['Look behind it','Leave it']);return}
-  if(o.k==='ward'){if(o.op){say([['WARDROBE','Empty hangers, and one very surprised moth.']]);return}o.op=1;const c=COS[o.cos],nw=!SV.cos.includes(o.cos);if(nw)SV.cos.push(o.cos);SV.wear=o.cos;P.sus=0;sfx('costume');pt(P.x,P.y,c.c,30,120,.8);say([[nw?'NEW COSTUME':'COSTUME',c.n+'! '+c.d+(nw?' Bonking breaks the act for a few seconds. Change with '+kn('costume')+'.':'')]]);return}
+  if(o.k==='ward'){if(o.op){say([['WARDROBE','Empty hangers, and one very surprised moth.']]);return}o.op=1;const c=COS[o.cos],nw=!SV.cos.includes(o.cos);if(nw)SV.cos.push(o.cos);SV.wear=o.cos;P.sus=0;autosave();sfx('costume');pt(P.x,P.y,c.c,30,120,.8);say([[nw?'NEW COSTUME':'COSTUME',c.n+'! '+c.d+(nw?' Bonking breaks the act for a few seconds. Change with '+kn('costume')+'.':'')]]);return}
   if(o.k==='chest'){if(o.op)return;o.op=1;sfx('creak');loot(o.l,o);return}
   if(o.k==='book'){sfx('book');shk=4;const t=o.to;warp(t.r,t.x,t.y+30);banner('A secret passage!');return}
   if(o.k==='gate'){enterGate(o.i);return}if(o.k==='cart'){state='shop';cu=0;sfx('sel');return}
@@ -283,7 +325,7 @@ function interact(o){const h=cur.hi,m=cur;
   if(o.k==='butt'){say([['BUTTON','Mrrp! (Button headbutts your shin. It is a compliment.)']]);sfx('yelp')}}
 const TIPS=['Each clue clears exactly one suspect. Three clues, three names crossed off, one left.','A costume fools monsters of the same kind until you start bonking.','If the big one comes looking for you, hide in a barrel. Do it before it is close enough to see you.','Knights block from the front. Dazzle them with the camera or go round.','Accuse the right person first time and the town pays you a bonus.','Monsters cannot resist Stilton. I have stopped asking.','Hold the ladle back for a second and you can swing it in a full circle.','Two odd books, two bookcases, one secret passage. Every house has a pair.'];
 function loot(l,o){let s;if(l==='toff'){const n=8+ri(8);SV.toff+=n;s='+'+n+' toffee';sfx('toffee')}else if(l==='heart'){SV.mhp=Math.min(24,SV.mhp+1);P.hp=SV.mhp;s='A pep talk in a jar! +1 pluck';sfx('rescue')}else{const n=l==='snack'?2:3;SV.inv[l]=(SV.inv[l]||0)+n;s='+'+n+' '+IT[l][0];sfx('up')}pop(o.x,o.y-20,s,'#f0c659');pt(o.x,o.y,'#f0c659',14,80);if(l==='heart')banner(s)}
-function getClue(i){const c=cur.cs;c.clue[i]=1;sfx('clue');flash=.35;const v=c.tr[i],out=c.sus.find(s=>s.at[i]!==v),tx=[['A footprint in the ash. The tread belongs to '+SHOE[v]+'.'],['A whiff on the air, cold and close. Definitely '+SCNT[v]+'.'],['A thread on a nail: '+THRD[v]+'.']][i][0];
+function getClue(i){const c=cur.cs;c.clue[i]=1;autosave();sfx('clue');flash=.35;const v=c.tr[i],out=c.sus.find(s=>s.at[i]!==v),tx=[['A footprint in the ash. The tread belongs to '+SHOE[v]+'.'],['A whiff on the air, cold and close. Definitely '+SCNT[v]+'.'],['A thread on a nail: '+THRD[v]+'.']][i][0];
   say([['CLUE: '+CLN[i],tx],['BARNABY',c.clue.every(Boolean)?'That is all three. Somebody in that foyer has some explaining to do.':'Into the notebook. '+(3-c.clue.reduce((a,b)=>a+b,0))+' to go.']]);pt(P.x,P.y,'#f0c659',24,110,.8)}
 function ambush(r,n){const[a,b]=rO(r);for(let q=0;q<n;q++){const e=mkE(HS[cur.hi].k==='mix'?'gh':HS[cur.hi].k,(a+7)*T,(b+2)*T,r,{sum:1});if(!blk(e.x,e.y,8)){en.push(e);pt(e.x,e.y,'#cfd8d2',20,100);sfx(e.k)}}}
 function warp(r,x,y){P.x=x;P.y=y;P.ex=x;P.ey=y;RM={r,pr:-1,t:1};cur.seen[r]=1;pj=[];trans=.35;P.pc=.6;if(G){G.x=x;G.y=y}if(ST)leaveST();roomIn()}
@@ -364,7 +406,7 @@ function accuse(i){const c=cur.cs,s=c.sus[i];if(s.out){sfx('no');return}
   if(i===c.c){sfx('rip');UM={t:0,s,h:cur.hi,first:!boss.try,all:c.clue.every(Boolean),said:0};state='unmask';AQ=null}
   else{s.out=1;boss.try=1;SV.wrong++;sfx('wrong');state='play';AQ=null;boss.gone=0;boss.under=0;boss.mode='';boss.hp=Math.ceil(boss.mx*.4);boss.stun=0;boss.in=.8;boss.sc=1.5;shk=9;say([[s.n,'Me? I am standing over HERE, holding a sandwich.'],[HS[cur.hi].boss,'RRRAAAGH!'],['BARNABY','Wrong name! It is loose again!']],()=>sfx('roar'))}}
 function solved(){const h=cur.hi,H0=HS[h],u=UM,bon=(u.first&&u.all?40:u.first?20:0)+20+h*5;SV.toff+=bon;if(u.first&&u.all)SV.perfect++;SV.cul[h]=cur.cs.c;cur.beat=1;boss=null;UM=null;state='play';sfx('rescue');const pay=['CASE CLOSED','The town pays you '+bon+' toffee.'+(u.first&&u.all?' That includes a bonus for a perfect case.':'')];
-  if(SV.act===1){SV.done[h]=1;const c=H0.cap;if(c==='gumbo')say([pay,['BARNABY','Gumbo! Gumbo, it is me! Mind the telescope. Mind the OTHER telescope.'],['GUMBO','HRRRRMMMPH!'],['BARNABY','Yes, I brought toffee. Of course I brought toffee.'],['GUMBO','...Hrm. Hrrm hrm.'],['BARNABY','What do you mean, "where is Button"? Button is at home, safe in ...oh no.'],['A TORN TICKET','ADMIT ONE SMALL CALF. THE MIDNIGHT CARNIVAL. The rest has been ripped into six pieces, one for each house.'],['BARNABY','Your little cousin went monster hunting. Alone. With a wooden spoon. Right, big fella. Same houses, after dark. Together this time.'],['CHAPTER TWO','Gumbo now walks with you. '+kn('gumbo')+' sends him charging. A second player can steer him: turn on Two players in the pause menu, then use the arrow keys and Enter.']],()=>{SV.act=2;goHub(h);sfx('yak');banner('Chapter two: Two of a kind')});
+  if(SV.act===1){SV.done[h]=1;const c=H0.cap;if(c==='gumbo')say([pay,['BARNABY','Gumbo! Gumbo, it is me! Mind the telescope. Mind the OTHER telescope.'],['GUMBO','HRRRRMMMPH!'],['BARNABY','Yes, I brought toffee. Of course I brought toffee.'],['GUMBO','...Hrm. Hrrm hrm.'],['BARNABY','What do you mean, "where is Button"? Button is at home, safe in ...oh no.'],['A TORN TICKET','ADMIT ONE SMALL CALF. THE MIDNIGHT CARNIVAL. The rest has been ripped into six pieces, one for each house.'],['BARNABY','Your little cousin went monster hunting. Alone. With a wooden spoon. Right, big fella. Same houses, after dark. Together this time.'],['CHAPTER TWO','Gumbo now walks with you. '+kn('gumbo')+' sends him charging. A second player can steer him: turn on Two players in the pause menu, then use a gamepad, or the arrow keys and Enter.']],()=>{SV.act=2;goHub(h);sfx('yak');banner('Chapter two: Two of a kind')});
     else{const w=CREW[c];SV.crew.push(c);if(w.it)SV.inv[w.it]=1;SV.mhp=Math.min(24,SV.mhp+1);say([pay,[w.n+', '+w.a,w.say],['LANTERN CLUB',w.n+' is free!'+(w.it?' New gadget: '+IT[w.it][0]+'.':' Boss doors now open without a key.')+' You feel braver. (+1 pluck)']],()=>goHub(h))}}
   else if(h<6){SV.done[h]=2;const nw=!SV.tick[h];SV.tick[h]=1;SV.inv.snack+=2;const n=SV.tick.reduce((a,b)=>a+b,0);say([pay,['BARNABY',nw?'A piece of the ticket! '+n+' of 6.'+(n===6?' That is the whole thing. The carnival gate will have to let us in.':''):'We already had this piece. Still, well bonked.'],['GUMBO',pick(['Hrrm. (proudly)','Hrrrph. (hungrily)','Hrm! (he has eaten the curtains)'])]],()=>goHub(h))}
   else{SV.won=1;SV.done[6]=1;say([pay,['BUTTON','MRRP! MRRRRP!'],['BARNABY','Button! Are you hurt?'],['BUTTON','Mrrp. (Button has tied up eleven stagehands with bunting. Button is fine.)'],['GUMBO','...hrm.'],['BARNABY','He says you are grounded until spring. And also that he is very, very proud.']],()=>{state='end';endT=0;mood='reveal';save()})}}
@@ -374,18 +416,18 @@ function charge(){if(!G||G.cd>0||G.spook>0||P.hide)return sfx('no');let a=Math.a
 function updG(dt){const g=G;g.cd-=dt;g.mov=false;if(g.spook>0){g.spook-=dt;return}
   if(g.ch>0){g.ch-=dt;g.walk+=dt*2;const w=mv(g,g.vx*dt,g.vy*dt,10);if(Math.random()<.6)pt(g.x,g.y+14,'#b8a88a',1,40);for(const e of[...en])if(e.r===RM.r&&e.gs!==g.sid&&dist(e.x,e.y,g.x,g.y)<32){e.gs=g.sid;sfx('ram');e.stun=1;hurtE(e,2+(P.brave>0?2:0),Math.atan2(g.vy,g.vx),'ram')}
     if(boss&&boss.gs!==g.sid&&dist(boss.x,boss.y,g.x,g.y)<44){boss.gs=g.sid;sfx('ram');hurtB(3,'ram');g.ch=0;shk=6}if(ST&&dist(ST.x,ST.y,g.x,g.y)<44){ST.stun=2.6;sfx('ram');g.ch=0;shk=6}if(w&&g.ch>0){g.ch=0;sfx('ram');shk=4}return}
-  let dx=0,dy=0;if(twoP){dx=(dn.ArrowRight?1:0)-(dn.ArrowLeft?1:0);dy=(dn.ArrowDown?1:0)-(dn.ArrowUp?1:0);if(ht.Enter||ht.Slash)charge()}else{const d=dist(g.x,g.y,P.x,P.y);if(d>44){dx=(P.x-g.x)/d;dy=(P.y-g.y)/d}}
+  let dx=0,dy=0;if(twoP){dx=(dn.ArrowRight?1:0)-(dn.ArrowLeft?1:0);dy=(dn.ArrowDown?1:0)-(dn.ArrowUp?1:0);if(GP.x||GP.y){dx=GP.x;dy=GP.y}if(ht.Enter||ht.Slash||GP.go)charge()}else{const d=dist(g.x,g.y,P.x,P.y);if(d>44){dx=(P.x-g.x)/d;dy=(P.y-g.y)/d}}
   if(dx||dy){const l=Math.hypot(dx,dy),s=twoP?118:clamp(dist(g.x,g.y,P.x,P.y)*2.1,70,190);g.fx=dx/l;g.fy=dy/l;g.mov=true;g.walk+=dt;if(mv(g,dx/l*s*dt,dy/l*s*dt,9)&&!twoP&&dist(g.x,g.y,P.x,P.y)>70){g.lost=(g.lost||0)+dt;if(g.lost>.8){g.lost=0;g.x=P.x;g.y=P.y}}}
   if(!cur.hub){const[a,b]=rO(RM.r);g.x=clamp(g.x,a*T+10,(a+14)*T-10);g.y=clamp(g.y,b*T+10,(b+10)*T-10)}else if(twoP){g.x=clamp(g.x,P.x-210,P.x+210);g.y=clamp(g.y,P.y-145,P.y+145)}
   for(const e of en)if(e.r===RM.r&&e.stun<=0&&dist(e.x,e.y,g.x,g.y)<20&&(g.iv||0)<tm){g.iv=tm+1.2;if(++g.hits>3){g.hits=0;g.spook=4;pop(g.x,g.y-34,'eek!');sfx('yelp')}}}
 
 /* ---------- update ---------- */
-function roomIn(){const k=cur.rk[RM.r];if(k==='boss'&&!boss&&!cur.beat){P.inB=1}const n=en.filter(e=>e.r===RM.r);if(n.length)sfx(pick(n).k);if(!cur.seen['t'+k]){cur.seen['t'+k]=1;const s={simon:'A music box, four candles',port:'Three portraits are watching you',doors:'So many doors',kitch:'The kitchen! Snacks!',ward:'A dressing room',key:'Something big has the key',fight:'It is guarding something'}[k];if(s)banner(s)}}
+function roomIn(){const k=cur.rk[RM.r];if(k!=='boss')autosave();if(k==='boss'&&!boss&&!cur.beat){P.inB=1}const n=en.filter(e=>e.r===RM.r);if(n.length)sfx(pick(n).k);if(!cur.seen['t'+k]){cur.seen['t'+k]=1;const s={simon:'A music box, four candles',port:'Three portraits are watching you',doors:'So many doors',kitch:'The kitchen! Snacks!',ward:'A dressing room',key:'Something big has the key',fight:'It is guarding something'}[k];if(s)banner(s)}}
 function update(dt){tm+=dt;playT+=dt;const m=cur;for(const k of['iv','sw','spinT','spinCd','rollCd','pc','smoke','brave','sus'])P[k]-=dt;for(const k in P.cd)P.cd[k]-=dt;msg.t-=dt;shk=Math.max(0,shk-dt*26);flash=Math.max(0,flash-dt*2.4);trans=Math.max(0,trans-dt);
   if(!m.hub){const r=rOf(P.x,P.y);if(RM.t>=1&&r!==RM.r){RM={r,pr:RM.r,t:0};pj=[];WN=[];P.roll=0;m.seen[r]=1;sfx('peek')}
     if(RM.t<1){RM.t=Math.min(1,RM.t+dt/.38);const a=rO(RM.r),b=rO(RM.pr);P.x+=Math.sign(a[0]-b[0])*95*dt;P.y+=Math.sign(a[1]-b[1])*95*dt;P.walk+=dt;P.mov=true;if(G){G.x+=(P.x-G.x)*dt*8;G.y+=(P.y-G.y)*dt*8}if(RM.t>=1){P.ex=P.x;P.ey=P.y;if(ST){if(++ST.rooms>=3||m.rk[RM.r]==='foyer'||m.rk[RM.r]==='boss'){leaveST();banner('You shook it off!')}else{ST.x=P.x;ST.y=P.y;ST.in=1.1;ST.r=RM.r}}roomIn()}return}
     if(P.inB){const[a,b]=rO(m.bossR);if(P.x>(a+1)*T+12&&P.x<(a+13)*T-12&&P.y>(b+1)*T+12&&P.y<(b+9)*T-12){P.inB=0;if(G){G.x=P.x;G.y=P.y}startBoss()}}}
-  if(press('note')||press('map')){state='note';sfx('sel');return}if(press('pause')){state='pause';cu=0;sfx('sel');return}
+  if(press('note')||press('map')){state='note';sfx('sel');return}if(press('save')){quickSave();return}if(press('pause')){state='pause';cu=0;sfx('sel');return}
   const tg=target();if(P.hide){if(press('interact')||press('attack')||press('roll')){P.hide=null;P.x=P.hx;P.y=P.hy;sfx('peek')}}
   else{let dx=(held('right')?1:0)-(held('left')?1:0),dy=(held('down')?1:0)-(held('up')?1:0);P.mov=!!(dx||dy);const l=Math.hypot(dx,dy)||1;
     if(press('roll')&&P.rollCd<=0){const a=dx||dy?dx/l:P.fx,b=dx||dy?dy/l:P.fy;P.rvx=a*300;P.rvy=b*300;P.roll=.28;P.rollCd=.65;P.hold=0;sfx('whoosh')}
@@ -622,6 +664,7 @@ function hud(){const m=cur;rc('#13262c',0,0,W,HUDH);rc('#6d5226',0,HUDH-3,W,3);
   if(boss&&boss.in<=0&&!boss.gone){panel(120,498,400,30,'#6d5226',.9);ttl(HS[boss.h].boss,134,519,'#f3e6bf',18,'left');rc('#0b1519',350,508,158,10);rc(boss.under?'#5a7a5a':'#e0692f',351,509,156*boss.hp/boss.mx,8)}
   if(msg.t>0&&!D){X.globalAlpha=Math.min(1,msg.t*1.5);X.font='800 26px '+FT;const w=X.measureText(msg.s).width,z=w>590?26*590/w:26;ttl(msg.s,W/2+1.5,121.5,'#0b1519',z);ttl(msg.s,W/2,120,'#f0c659',z);X.globalAlpha=1}
   if(!D&&state==='play'){const t=target();if(t){const s=kn('interact')+': '+t.s;X.font='700 15px '+FB;const w=X.measureText(s).width+26,y=boss?462:504;panel(W/2-w/2,y-18,w,28,'#d9a441',.93);tt(s,W/2,y+1,'#f3e6bf',15,'center');hit(W/2-w/2,y-18,w,28,()=>{tpr.interact=1})}}
+  if(svT>0&&!D&&state==='play'){X.globalAlpha=Math.min(1,svT);rr('#13262c',574,H-32,56,22,5);tt('Saved',602,H-16,'#8fe0c0',14,'center');X.globalAlpha=1}
   if(D)drawDialog()}
 function goalText(){if(SV.act===1){const i=SV.done.findIndex((d,i)=>i<6&&!d&&opened(i));return i<0?'':'Next case: '+HS[i].n}const n=SV.tick.reduce((a,b)=>a+b,0);return SV.won?'All safe. Replay any case':n<6?'Ticket pieces: '+n+' of 6':'The carnival gate is open'}
 function drawDialog(){const L=D.l[D.i],last=D.i===D.l.length-1,op=D.opts&&last&&D.c>=L[1].length;panel(18,386,604,138,'#d9a441',.97);tt(L[0],36,413,'#f0c659',17,'left',FB,800);wrap(L[1].slice(0,fl(D.c)),36,438,568,20,'#f3e6bf',17);
@@ -635,7 +678,7 @@ function miniMap(ox,oy,cw,ch,g){const m=cur,nn=has('nana'),op=(a,b)=>{const q=ga
 /* ---------- SCREENS ---------- */
 const shade=(a=.8)=>{X.fillStyle='rgba(8,16,20,'+a+')';X.fillRect(0,0,W,H)};
 function list(items,x,y,w,h,fn,sz=17){if(nUp()){cu=(cu+items.length-1)%items.length;sfx('sel')}if(nDn()){cu=(cu+1)%items.length;sfx('sel')}items.forEach((s,i)=>{const Y=y+i*(h+6),lab=Array.isArray(s)?s:[s,''];rr(i===cu?'#b8462f':'#24474b',x,Y,w,h,6);tt(lab[0],lab[1]?x+16:x+w/2,Y+h/2+sz*.33,'#f3e6bf',sz,lab[1]?'left':'center');if(lab[1])tt(lab[1],x+w-16,Y+h/2+sz*.33,'#f0c659',sz-1,'right');hit(x,Y,w,h,()=>{cu=i;fn(i)})});if(nOk())fn(cu)}
-let TB=null;function titleScreen(){const g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,'#17333f');g.addColorStop(.55,'#3d6a66');g.addColorStop(1,'#13262c');X.fillStyle=g;X.fillRect(0,0,W,H);
+function titleScreen(){const g=X.createLinearGradient(0,0,0,H);g.addColorStop(0,'#17333f');g.addColorStop(.55,'#3d6a66');g.addColorStop(1,'#13262c');X.fillStyle=g;X.fillRect(0,0,W,H);
   el('rgba(243,230,191,.12)',486,120,118);el('#f3e6bf',486,120,74);el('rgba(200,180,130,.45)',462,100,15);el('rgba(200,180,130,.4)',510,140,21);el('rgba(200,180,130,.4)',500,84,8);
   for(let i=0;i<7;i++){const x=((i*140+tm*(6+i))%(W+300))-150,y=70+i*32;el('rgba(200,222,212,.1)',x,y,90,12)}
   pg('#1d3f42',0,330,90,290,190,322,300,280,420,326,540,292,640,320,640,540,0,540);
@@ -644,18 +687,55 @@ let TB=null;function titleScreen(){const g=X.createLinearGradient(0,0,0,H);g.add
   for(let i=0;i<4;i++){const a=tm*.7+i*2,x=430+Math.cos(a)*120,y=170+Math.sin(a*1.6)*36,q=Math.sin(tm*18+i)*6;pg('#13262c',x,y,x-8,y-6-q,x-15,y-1-q,x-8,y+3);pg('#13262c',x,y,x+8,y-6-q,x+15,y-1-q,x+8,y+3)}
   X.save();X.translate(392,452);X.scale(2.5,2.5);outl(0,0,80,(a,b)=>drawBarn(a,b,{mov:0,walk:0,fx:-1,fy:0,hp:1}));X.translate(56,-4);if(SV2)outl(0,0,96,(a,b)=>drawGumbo(a,b,{walk:0,fx:-1,mov:0,ch:0,spook:1}));X.restore();
   ttl('Midnight at',34,84,'#f3e6bf',40,'left');ttl('Mumblemoor',34,150,'#0b1519',78,'left');ttl('Mumblemoor',30,146,'#f0c659',78,'left');wrap('Seven haunted houses. One nervous pastry cook. A yak.',34,178,260,20,'#f3e6bf',17)}
-let SV2=0;const setSt=(s)=>{state=s;cu=0};
-function begin(s){SV=s;playT=SV.time||0;cozy=!!SV.cozy;P=mkP(0,0);goHub()}
+let SV2=0;const setSt=(s)=>{state=s;cu=0},openCF=b=>{back=b;CF.row=0;CF.col=0;CF.cap=0;CF.pick=-1;CF.msg='';if(lastIn==='pad')CF.tab=1;setSt('controls')};
+let SM={mode:'load',back:'title',ask:null};const openSlots=(mode,b)=>{SLC=null;SM={mode,back:b,ask:null};setSt('slots');const n=mode==='new'?slots().findIndex(q=>!q):mode==='save'?SLOT-1:newest()-1;cu=Math.max(0,n)};
+function begin(s){SV=s;playT=SV.time||0;cozy=!!SV.cozy;twoP=false;P=mkP(0,0);goHub()}
+const progress=v=>v.won?'All safe':v.act===2?'Chapter two, '+v.tick.reduce((a,b)=>a+b,0)+' of 6 ticket pieces':'Chapter one, '+v.done.slice(0,6).reduce((a,b)=>a+(b?1:0),0)+' of 6 solved';
+function slotScreen(){const S3=slots(),mode=SM.mode;shade(state==='slots'&&SM.back==='title'?.9:.94);ttl({load:'Load a game',new:'Pick a slot for your new game',save:'Save your game'}[mode],W/2,66,'#f0c659',36);
+  const act=i=>{if(SM.ask)return;cu=i;const s=S3[i];if(i===3){sfx('back');setSt(SM.back);return}
+    if(mode==='load'){if(!s){sfx('no');return}sfx('sel');loadSlot(i+1)}
+    else if(mode==='new'){const go=()=>{SLOT=i+1;sfx('sel');setSt('diff')};if(s){sfx('sel');SM.ask={t:'Start again in slot '+(i+1)+'?',d:'The game saved there will be replaced.',y:'Replace it',f:go,o:1}}else go()}
+    else{const go=()=>{SLOT=i+1;const ok=save();sfx(ok?'up':'no');state='play';banner(ok?'Saved in slot '+SLOT:'This browser will not let the game save')};if(s&&i+1!==SLOT){sfx('sel');SM.ask={t:'Save over slot '+(i+1)+'?',d:'The game saved there will be replaced.',y:'Save over it',f:go,o:1}}else go()}};
+  const erase=i=>{if(S3[i]){sfx('sel');cu=i;SM.ask={t:'Erase slot '+(i+1)+'?',d:'This cannot be undone.',y:'Erase it',f:()=>{wipeSlot(i+1);sfx('poof')},o:1}}else sfx('no')};
+  if(!SM.ask){if(nUp()){cu=(cu+3)%4;sfx('sel')}if(nDn()){cu=(cu+1)%4;sfx('sel')}}
+  S3.forEach((s,i)=>{const y=92+i*112,on=cu===i;rr(on?'#b8462f':'#1d3a40',60,y,520,102,8);rr(on?'#8f3322':'#13262c',70,y+10,104,82,6);hit(60,y,520,102,()=>act(i));
+    if(!s){tt('Slot '+(i+1),190,y+44,'#f3e6bf',20,'left',FB,800);tt('Empty',190,y+68,on?'#f3e6bf':'#9fbdb4',16);return}const v=s.sv;
+    X.save();X.beginPath();X.rect(70,y+10,104,82);X.clip();if(v.act===2){X.save();X.translate(140,y+62);X.scale(1.5,1.5);drawGumbo(0,0,{walk:0,fx:-1,mov:0,ch:0,spook:0});X.restore()}X.translate(v.act===2?102:122,y+66);X.scale(1.9,1.9);drawBarn(0,0,{mov:0,walk:0,fx:0,fy:1},v.wear);X.restore();
+    tt('Slot '+(i+1)+(mode==='save'&&i+1===SLOT?' (this game)':''),190,y+28,'#f3e6bf',19,'left',FB,800);tt(s.h?'Inside '+s.h.m.nm:'In Mumblemoor',190,y+49,'#f0c659',16);tt(progress(v),190,y+69,'#f3e6bf',15);const m=fl((v.time||0)/60);tt((m>59?fl(m/60)+' h ':'')+m%60+' min   ·   '+v.toff+' toffee',190,y+88,on?'#f3e6bf':'#9fbdb4',14);
+    const d=new Date(s.at);let ds='';try{ds=d.toLocaleDateString([],{month:'short',day:'numeric'})+', '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}catch(e){}tt(ds,566,y+28,on?'#f3e6bf':'#9fbdb4',14,'right');
+    if(mode!=='save'){rr(on?'#8f3322':'#24474b',492,y+62,76,30,5);tt('Erase',530,y+82,'#f3e6bf',14,'center');hit(484,y+54,96,48,()=>{if(!SM.ask)erase(i)})}});
+  rr(cu===3?'#b8462f':'#24474b',220,434,200,36,6);tt('Back',320,457,'#f3e6bf',17,'center');hit(220,434,200,36,()=>act(3));
+  if(mode!=='save')tt((lastIn==='pad'?'Y':'Delete')+' erases the chosen slot',W/2,494,'#9fbdb4',14,'center');else tt('The game also saves by itself: each new room, each clue, and back in town.',W/2,494,'#9fbdb4',14,'center');
+  if(SM.ask){const q=SM.ask;HIT.length=0;shade(.72);panel(120,180,400,170,'#d9a441',.99);ttl(q.t,W/2,224,'#f0c659',26);tt(q.d,W/2,254,'#f3e6bf',16,'center');const done=k=>{const f=q.f;SM.ask=null;if(k===0)f();else sfx('back')};[q.y,'Cancel'].forEach((l,k)=>{const x=140+k*186;rr(q.o===k?'#b8462f':'#24474b',x,284,174,42,6);tt(l,x+87,310,'#f3e6bf',17,'center');hit(x,284,174,42,()=>done(k))});if(nLf()||nRt()||nUp()||nDn()){q.o=1-q.o;sfx('sel')}else if(nBack())done(1);else if(nOk())done(q.o);return}
+  if((ht.Delete||PP.item)&&mode!=='save'&&cu<3)erase(cu);else if(nBack())act(3);else if(nOk())act(cu)}
+/* button setup: keyboard, gamepad and touch layout */
+function configScreen(){const n=ACT.length,tb=CF.tab,BR=tb===2?4:n;shade(1);ttl('Button setup',W/2,42,'#f0c659',34);const leave=()=>{CF.cap=0;CF.msg='';sfx('back');setSt(back)},setT=t=>{if(CF.cap)CF.cap=0;CF.tab=t;CF.row=0;CF.col=0;CF.pick=-1;CF.msg='';sfx('sel')};
+  const reset=()=>{CF.cap=0;if(tb===0){binds=JSON.parse(JSON.stringify(DEF));lsS('binds',JSON.stringify(binds))}else if(tb===1){pbinds=Object.assign({},PDEF);lsS('pad',JSON.stringify(pbinds))}else{TC={o:TORD.slice(),z:1,l:0};CF.pick=-1;saveTouch()}CF.msg='Back to the original '+['keys','gamepad buttons','touch layout'][tb]+'.';sfx('up')};
+  ['Keyboard','Gamepad','Touch'].forEach((l,i)=>{const x=110+i*142,s=i===tb;rr(CF.row===-1&&s?'#b8462f':s?'#d9a441':'#1d3a40',x,54,136,30,6);tt(l,x+68,74,s&&CF.row!==-1?'#13262c':'#f3e6bf',16,'center',FB,800);hit(x,54,136,30,()=>setT(i))});
+  const cap=CF.cap,mv=!cap,col=(r,c)=>{CF.row=r;CF.col=c;CF.msg='';CF.cap=1;sfx('sel')};
+  if(mv){const cols=()=>CF.row===BR?2:tb===0&&CF.row>=0?2:tb===2?(CF.row<0?1:CF.row<3?3:2):1;if(nUp()){CF.row=CF.row<=-1?BR:CF.row-1;sfx('sel')}if(nDn()){CF.row=CF.row>=BR?-1:CF.row+1;sfx('sel')}if(CF.row===-1){if(nLf()){setT((tb+2)%3);CF.row=-1}else if(nRt()){setT((tb+1)%3);CF.row=-1}}else{if(nLf()){CF.col=(CF.col+cols()-1)%cols();sfx('sel')}if(nRt()){CF.col=(CF.col+1)%cols();sfx('sel')}}CF.col=Math.min(CF.col,cols()-1)}
+  if(tb<2){const RH=24;ACT.forEach(([a,l],i)=>{const y=94+i*(RH+2),on=CF.row===i;rr(on?'#24474b':'#152c32',70,y,500,RH,4);tt(l,82,y+17,'#f3e6bf',15);
+      for(let c=0;c<(tb?1:2);c++){const x=tb?396:328+c*122,w=tb?166:116,s=on&&(tb||CF.col===c),v=tb?PADN[pbinds[a]]:binds[a][c]?keyName(binds[a][c]):'add';rr(s?(cap?'#4c7a3c':'#b8462f'):'#2b5257',x,y+2,w,RH-4,4);tt(s&&cap?(tb?'press a button':'press a key'):v,x+w/2,y+17,v==='add'&&!(s&&cap)?'#7fa79d':'#f3e6bf',14,'center',FB,800);hit(x,y,w,RH,()=>col(i,c))}})}
+  else{tt('Tap one button, then another, to swap their places.',W/2,112,'#9fbdb4',16,'center');rr('#152c32',70,126,500,234,8);const bx=TC.l?96:330,dx=TC.l?392:112;
+    const cl={attack:'#b8462f',interact:'#a87a24',item:'#4c7a3c'};[[1,0,'▲'],[0,1,'◀'],[2,1,'▶'],[1,2,'▼']].forEach(([a,b,l])=>{rr('#24474b',dx+a*46,176+b*46,42,42,8);tt(l,dx+a*46+21,176+b*46+27,'#9fbdb4',16,'center')});
+    const tap=i=>{CF.row=fl(i/3);CF.col=i%3;CF.msg='';if(CF.pick<0){CF.pick=i;sfx('sel')}else if(CF.pick===i){CF.pick=-1;sfx('back')}else{[TC.o[i],TC.o[CF.pick]]=[TC.o[CF.pick],TC.o[i]];CF.pick=-1;saveTouch();sfx('up')}};
+    TC.o.forEach((a,i)=>{const x=bx+(i%3)*72+34,y=164+fl(i/3)*72,r=33*(TC.z>1?1:TC.z);el(CF.pick===i?'#f0c659':CF.row===fl(i/3)&&CF.col===i%3?'#f3e6bf':'#7fa79d',x,y,r+2);el(cl[a]||'#24474b',x,y,r-1);tt(TN[a],x,y+5,'#f3e6bf',14,'center',FB,800);hit(x-35,y-35,70,70,()=>tap(i))});
+    const szN={.82:'small',1:'medium',1.18:'large'},op=c=>{CF.row=3;CF.col=c;if(c===0){const q=[.82,1,1.18];TC.z=q[(q.indexOf(TC.z)+1)%3]}else TC.l=TC.l?0:1;saveTouch();sfx('sel')};[['Button size',szN[TC.z]],['Bonk hand',TC.l?'left':'right']].forEach(([l,v],c)=>{const x=70+c*254;rr(CF.row===3&&CF.col===c?'#b8462f':'#24474b',x,374,246,40,6);tt(l,x+14,399,'#f3e6bf',16);tt(v,x+232,399,'#f0c659',16,'right');hit(x,374,246,40,()=>op(c))});if(!COARSE)tt('These buttons appear on phones and tablets.',W/2,440,'#9fbdb4',14,'center');
+    if(nOk()&&CF.row>=0&&CF.row<3)tap(CF.row*3+CF.col);else if(nOk()&&CF.row===3)op(CF.col)}
+  const h=CF.msg||(tb===0?(cap?'Press the key you want. Esc cancels.':COARSE?'Tap a key box, then press a key on your keyboard.':'Pick a box and press a key. Delete clears it. Enter and Esc always work in menus.'):tb===1?(cap?(padN?'Press the gamepad button you want.':'No gamepad found. Connect one and press any button.'):padN?'Gamepad connected. The left stick always moves.':'No gamepad found yet. Connect one and press any button on it.'):'');tt(h,W/2,502,CF.msg?'#f0c659':'#9fbdb4',14,'center');
+  const Y=510;['Back','Reset '+['keys','gamepad','touch'][tb]].forEach((l,c)=>{const x=166+c*158;rr(CF.row===BR&&CF.col===c?'#b8462f':'#24474b',x,Y,150,26,5);tt(l,x+75,Y+18,'#f3e6bf',15,'center');hit(x,Y-4,150,34,c?reset:leave)});
+  if(cap)return;if(ht.Delete&&tb===0&&CF.row>=0&&CF.row<n){clearKey(ACT[CF.row][0],CF.col);return}if(ht.Escape||padBack){if(CF.pick>=0){CF.pick=-1;return}leave();return}
+  if(ht.Enter||padOk||ht.Space){if(CF.row===BR)CF.col?reset():leave();else if(CF.row===-1)CF.row=0;else if(tb<2)col(CF.row,CF.col)}}
 function screens(dt){
-  if(state==='title'){const s=TB=TB||{s:load()};SV2=s.s&&s.s.act===2;titleScreen();const it=s.s?['Continue: '+(s.s.act===1?s.s.done.reduce((a,b)=>a+(b?1:0),0)+' of 6 solved':s.s.won?'all solved':'chapter two'),'New game','Controls']:['New game','Controls'];
-    list(it,34,232,238,36,i=>{ini();const n=s.s?i:i+1;sfx('sel');if(n===0){const v=s.s;TB=null;begin(v)}else if(n===1)setSt('diff');else{back='title';setSt('controls')}});return}
-  if(state==='diff'){titleScreen();shade(.9);ttl('How brave are you feeling?',W/2,150,'#f0c659',36);list([['Spooky','the proper way'],['Cozy','fewer hits land, softer bosses']],120,190,400,46,i=>{const v=newSave();v.cozy=i;TB=null;sfx('sel');begin(v);say([['MUMBLEMOOR','A small town by a large, damp moor. Seven big houses. Nobody goes near them any more, because of the monsters.'],['BARNABY','Barnaby Crumb. Pastry cook. I do not do monsters. I do custard.'],['MUMBLEMOOR','The Lantern Club went to look into it: a beekeeper, a postman, a locksmith, a magician and an opera singer. None of them came back.'],['BARNABY','Then Gumbo went after them, because they had his lunch. Gumbo is my best friend. He is also a yak. And he is scared of the dark, so he took my good lantern.'],['BARNABY','So I have a ladle, a pocket of toffee, and no plan. '+kn('attack')+' to bonk. '+kn('interact')+' to search. '+kn('roll')+' to tumble. Grimbly Manor is the one up on the left.']])});if(nBack())setSt('title');return}
-  if(state==='controls'){shade(1);ttl('Controls',W/2,46,'#f0c659',34);tt(capturing?'Press the new key (Esc cancels)':'Pick an action, then press a key',W/2,68,'#9fbdb4',15,'center');const n=ACT.length;if(!capturing){if(nUp()){cu=(cu+n)%(n+1);sfx('sel')}if(nDn()){cu=(cu+1)%(n+1);sfx('sel')}}
-    ACT.forEach(([a,l],i)=>{const y=80+i*27;rr(i===cu?(capturing?'#4c7a3c':'#b8462f'):'#1d3a40',110,y,420,24,5);tt(l,124,y+17,'#f3e6bf',15);tt(i===cu&&capturing?'...':binds[a].filter(Boolean).map(keyName).join('  or  '),516,y+17,'#f0c659',15,'right');hit(110,y,420,24,()=>{cu=i;capturing=true;sfx('sel')})});
-    const y=80+n*27+8;rr(cu===n?'#b8462f':'#24474b',110,y,204,30,6);tt('Back',212,y+20,'#f3e6bf',15,'center');hit(110,y,204,30,()=>{capturing=false;setSt(back)});rr('#24474b',326,y,204,30,6);tt('Reset to defaults',428,y+20,'#f3e6bf',15,'center');hit(326,y,204,30,()=>{binds=JSON.parse(JSON.stringify(DEF));lsS('binds',JSON.stringify(binds));sfx('up')});
-    if(!capturing){if(nBack()){setSt(back);sfx('back')}else if(nOk()){if(cu===n)setSt(back);else{capturing=true;for(const k in ht)ht[k]=0}sfx('sel')}}return}
-  if(state==='pause'){shade();ttl('Paused',W/2,96,'#f0c659',44);const inH=!cur.hub,it=['Back to it','Case notebook',['Two players',G?(twoP?'on':'off'):'in chapter two'],['Music',musOn?'on':'off'],['Sound',snd?'on':'off'],['Cozy mode',cozy?'on':'off'],'Controls',inH?'Leave this house':'Save and quit to title'];
-    list(it,170,122,300,36,i=>{sfx('sel');if(i===0)state='play';else if(i===1)state='note';else if(i===2){if(G){twoP=!twoP;if(twoP)G.ch=0}else sfx('no')}else if(i===3)setMusic(!musOn);else if(i===4)setSound(!snd);else if(i===5)cozy=!cozy;else if(i===6){back='pause';setSt('controls')}else if(inH)goHub(cur.hi);else{save();TB=null;twoP=false;mood='title';setSt('title')}});if(twoP)tt('Player 2: arrow keys steer Gumbo, Enter charges. Player 1: W A S D.',W/2,486,'#8fe0c0',15,'center');if(nBack()){state='play';sfx('back')}return}
+  if(state==='slots'){if(SM.back==='title')titleScreen();slotScreen();return}
+  if(state==='title'){const n=newest(),s=n&&slots()[n-1];SV2=s&&s.sv.act===2;titleScreen();const any=!!n,it=any?[['Continue','slot '+n],'Load a game','New game','Button setup']:['New game','Button setup'];
+    list(it,34,232,184,36,i=>{ini();const k=any?i:i+2;sfx('sel');if(k===0)loadSlot(n);else if(k===1)openSlots('load','title');else if(k===2){if(any)openSlots('new','title');else{SLOT=1;setSt('diff')}}else openCF('title')});return}
+  if(state==='diff'){titleScreen();shade(.9);ttl('How brave are you feeling?',W/2,150,'#f0c659',36);list([['Spooky','the proper way'],['Cozy','fewer hits land, softer bosses']],120,190,400,46,i=>{const v=newSave();v.cozy=i;sfx('sel');begin(v);say([['MUMBLEMOOR','A small town by a large, damp moor. Seven big houses. Nobody goes near them any more, because of the monsters.'],['BARNABY','Barnaby Crumb. Pastry cook. I do not do monsters. I do custard.'],['MUMBLEMOOR','The Lantern Club went to look into it: a beekeeper, a postman, a locksmith, a magician and an opera singer. None of them came back.'],['BARNABY','Then Gumbo went after them, because they had his lunch. Gumbo is my best friend. He is also a yak. And he is scared of the dark, so he took my good lantern.'],['BARNABY','So I have a ladle, a pocket of toffee, and no plan. '+kn('attack')+' to bonk. '+kn('interact')+' to search. '+kn('roll')+' to tumble. Grimbly Manor is the one up on the left.']])});if(state==='diff'&&nBack())setSt('title');return}
+  if(state==='controls'){configScreen();return}
+  if(state==='pause'){shade();ttl('Paused',W/2,84,'#f0c659',42);const inH=!cur.hub,cs=canSave(),resume=()=>{state='play';sfx('back')},
+      it=[['Back to it','',resume],['Save game',cs?'slot '+SLOT:'not in a boss fight',()=>cs?openSlots('save','pause'):sfx('no')],['Case notebook','',()=>state='note'],['Button setup','',()=>openCF('pause')],['Two players',G?(twoP?'on':'off'):'in chapter two',()=>{if(G){twoP=!twoP;if(twoP)G.ch=0}else sfx('no')}],['Music',musOn?'on':'off',()=>setMusic(!musOn)],['Sound',snd?'on':'off',()=>setSound(!snd)],['Cozy mode',cozy?'on':'off',()=>cozy=!cozy]];
+    if(inH)it.push(['Leave this house','',()=>goHub(cur.hi)]);it.push([cs?'Save and quit to title':'Quit to title','',()=>{const ok=!cs||save();twoP=false;mood='title';cur=null;boss=null;ST=null;SLC=null;setSt('title');if(!ok)sfx('no')}]);
+    list(it.map(q=>[q[0],q[1]]),160,104,320,32,i=>{sfx('sel');it[i][2]()},16);if(state==='pause'&&twoP)tt(padN?'Gumbo: gamepad stick, A to charge. Barnaby: '+(padN>1?'first gamepad or W A S D.':'W A S D.'):'Gumbo: arrow keys, Enter to charge, or a gamepad. Barnaby: W A S D.',W/2,506,'#8fe0c0',15,'center');if(state==='pause'&&nBack())resume();return}
   if(state==='note'){notebook();if(nBack()||press('note')||press('map')||nOk()){state='play';sfx('back')}hit(0,0,W,H,()=>{state='play';sfx('back')});return}
   if(state==='shop'){shop();return}
   if(state==='accuse'){accScreen();return}if(state==='unmask'){unmask(dt);return}
@@ -686,18 +766,21 @@ function ending(dt){endT+=dt;tm+=0;const g=X.createLinearGradient(0,0,0,H);g.add
 /* ---------- MAIN LOOP ---------- */
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const ms=now-last;last=now;tickF(Math.min(.05,ms/1000));perfWatch(ms)}
-function tickF(dt){HIT.length=0;X=X0;ui();if(state==='title'||state==='diff')mood='title';
+function tickF(dt){HIT.length=0;pollPads();svT-=dt;X=X0;ui();if(state==='title'||state==='diff')mood='title';
   if(state!=='play')tm+=dt;
-  if(['play','note','pause','shop','accuse','faint','controls'].includes(state)&&cur&&P){
-    if(state==='play'){if(D){stepD(dt);tm+=dt;msg.t-=dt;trans=Math.max(0,trans-dt);flash=Math.max(0,flash-dt*2.4)}else if(HS_>0)HS_-=dt;else update(dt)}
+  if(['play','note','pause','shop','accuse','faint','controls','slots'].includes(state)&&cur&&P){
+    if(state==='play'){if(D){stepD(dt);tm+=dt;msg.t-=dt;trans=Math.max(0,trans-dt);flash=Math.max(0,flash-dt*2.4)}else if(HS_>0)HS_-=dt;else{update(dt);
+      /* the press that opened a menu must not also act inside it */
+      if(state!=='play'){for(const k in ht)ht[k]=0;for(const k in tpr)tpr[k]=0;for(const k in PP)PP[k]=0;padOk=padBack=0}}}
     for(let i=POP.length-1;i>=0;i--){POP[i].t-=dt;POP[i].y-=24*dt;if(POP[i].t<=0)POP.splice(i,1)}
     if(cur){drawScene();ui();hud()}}
   if(state!=='play'){ui();if(state!=='note'&&state!=='unmask')HIT.length=0;if(state==='unmask'&&D)stepD(dt);if(state!=='unmask'||UM)screens(dt)}
   for(const k in ht)ht[k]=0;for(const k in tpr)tpr[k]=0}
 $('bPause').onclick=()=>{if(state==='play'&&!D)setSt('pause');else if(state==='pause')state='play';C.focus()};$('bNote').onclick=()=>{if(state==='play'&&!D)state='note';else if(state==='note')state='play';C.focus()};$('bMap').onclick=$('bNote').onclick;
+$('bSave').onclick=()=>{ini();if(state==='play'&&!D)quickSave();C.focus()};$('bKeys').onclick=()=>{ini();if(state==='play'&&!D||state==='pause')openCF('pause');else if(state==='title')openCF('title');C.focus()};addEventListener('pagehide',autosave);
 $('bMus').onclick=()=>{ini();setMusic(!musOn);C.focus()};$('bSnd').onclick=()=>{ini();setSound(!snd);C.focus()};
 $('bFull').onclick=()=>{const e=$('scr');try{if(document.fullscreenElement)document.exitFullscreen();else(e.requestFullscreen||e.webkitRequestFullscreen).call(e).catch(()=>{})}catch(_){}C.focus()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play'&&!D&&cur)setSt('pause');if(AC)AC.suspend()}else if(AC)AC.resume()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){autosave();if(state==='play'&&!D&&cur)setSt('pause');if(AC)AC.suspend()}else if(AC)AC.resume()});
 setSound(snd);setMusic(musOn);if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load('800 30px "Grenze Gotisch"'),document.fonts.load('700 15px "Alegreya Sans"')]).then(()=>{HC=null;RC.clear()}).catch(()=>{});
 requestAnimationFrame(frame);
 </script>
